@@ -2,7 +2,8 @@
 """matrix.py CORE.rom CORE.sym TESTS_DIR OUT_DIR LIST [-j N] [-k REGEX] [--part I/N]: runs NES test ROMs in the changed gopher64.
 
 LIST has one test per line: file, region (ntsc or pal), frames, way to read the result.
-Ways: auto (status byte at $6000, or words on the screen), look (only a picture and its hash).
+Ways: auto (status byte at $6000, or words on the screen), look (only a picture and its hash),
+reset (auto, and the reset button is pressed twice).
 Writes OUT_DIR/matrix.txt, one line per test, and a folder per test with log and picture.
 """
 import argparse, concurrent.futures, hashlib, os, re, shutil, signal, subprocess, time
@@ -21,6 +22,7 @@ for line in open(a.sym):
 RAM = 0x800FE000                # $6000, one bank below the program ROM
 NAMES = symbols['ppu_ram'] & 0xFFFFFFFF
 DEBUG = symbols['debug_buffer'] & 0xFFFFFFFF
+RESET = symbols.get('reset_requested', 0) & 0xFFFFFFFF
 core = open(a.core, 'rb').read()
 
 def compose(nes, region, path):
@@ -66,7 +68,9 @@ def run(test):
     steps = ['draw 0', 'wait 60']
     n = 60
     end = int(frames) * 5 // 4 + 240
+    presses = [int(frames) // 3, int(frames) * 2 // 3] if way == 'reset' else []
     while n < end - 10:
+        if presses and n >= presses[0]: steps.append(f'poke {RESET:08X} 01'); del presses[0]
         steps += [f'mem {RAM:08X} 512', 'wait 60']
         n += 60
     steps += ['draw 1', 'wait 10', f'mem {RAM:08X} 512', f'mem {NAMES:08X} 2048', f'mem {DEBUG:08X} 400', 'shot end', 'quit']
@@ -99,8 +103,8 @@ def run(test):
     elif s:
         result = 'pass' if s[0] == 0 else 'RUNNING' if s[0] == 0x80 else 'RESET' if s[0] == 0x81 else 'FAIL %d' % s[0]
         note = re.sub(r'\s+', ' ', s[1]).strip()[-160:]
-    elif way == 'auto':
-        good = re.search(r'pass|\$01|all ok|no error', text, re.I); bad = re.search(r'fail|error|\$0[2-9]', text, re.I)
+    elif way != 'look':
+        good = re.search(r'pass|\$01|all ok|no error|errors: 0/', text, re.I); bad = re.search(r'fail|error(?!s: 0/)|\$0[2-9]', text, re.I)
         result = 'FAIL' if bad else 'pass' if good else 'LOOK'
         note = text[-100:]
     else: result, note = 'LOOK', text[-60:]

@@ -1,4 +1,4 @@
-# file, region, frames, way to read the result: auto (status byte at $6000, then words on the screen) or look
+# file, region, frames, way to read the result: see matrix.py
 240pee/240pee-bnrom.nes	ntsc	200	look
 240pee/240pee.nes	ntsc	200	look
 MMC1_A12/mmc1_a12.nes	ntsc	200	look
@@ -7,12 +7,12 @@ apu_mixer/dmc.nes	ntsc	780	look
 apu_mixer/noise.nes	ntsc	1260	look
 apu_mixer/square.nes	ntsc	1080	look
 apu_mixer/triangle.nes	ntsc	780	look
-apu_reset/4015_cleared.nes	ntsc	60	auto
-apu_reset/4017_timing.nes	ntsc	60	auto
-apu_reset/4017_written.nes	ntsc	60	auto
-apu_reset/irq_flag_cleared.nes	ntsc	60	auto
-apu_reset/len_ctrs_enabled.nes	ntsc	60	auto
-apu_reset/works_immediately.nes	ntsc	60	auto
+apu_reset/4015_cleared.nes	ntsc	600	reset
+apu_reset/4017_timing.nes	ntsc	600	reset
+apu_reset/4017_written.nes	ntsc	600	reset
+apu_reset/irq_flag_cleared.nes	ntsc	600	reset
+apu_reset/len_ctrs_enabled.nes	ntsc	600	reset
+apu_reset/works_immediately.nes	ntsc	600	reset
 apu_test/apu_test.nes	ntsc	360	auto
 apu_test/rom_singles/1-len_ctr.nes	ntsc	60	auto
 apu_test/rom_singles/2-len_table.nes	ntsc	60	auto
@@ -53,14 +53,14 @@ cpu_dummy_writes/cpu_dummy_writes_oam.nes	ntsc	400	auto
 cpu_dummy_writes/cpu_dummy_writes_ppumem.nes	ntsc	400	auto
 cpu_exec_space/test_cpu_exec_space_apu.nes	ntsc	400	auto
 cpu_exec_space/test_cpu_exec_space_ppuio.nes	ntsc	400	auto
-cpu_interrupts_v2/cpu_interrupts.nes	ntsc	180	auto
+cpu_interrupts_v2/cpu_interrupts.nes	ntsc	900	auto
 cpu_interrupts_v2/rom_singles/1-cli_latency.nes	ntsc	60	auto
 cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes	ntsc	180	auto
 cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes	ntsc	180	auto
 cpu_interrupts_v2/rom_singles/4-irq_and_dma.nes	ntsc	120	auto
 cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes	ntsc	420	auto
-cpu_reset/ram_after_reset.nes	ntsc	180	auto
-cpu_reset/registers.nes	ntsc	180	auto
+cpu_reset/ram_after_reset.nes	ntsc	600	reset
+cpu_reset/registers.nes	ntsc	600	reset
 cpu_timing_test6/cpu_timing_test.nes	ntsc	1020	auto
 dmc_dma_during_read4/dma_2007_read.nes	ntsc	60	auto
 dmc_dma_during_read4/dma_2007_write.nes	ntsc	60	auto
@@ -116,7 +116,7 @@ instr_test-v5/rom_singles/13-rts.nes	ntsc	600	auto
 instr_test-v5/rom_singles/14-rti.nes	ntsc	600	auto
 instr_test-v5/rom_singles/15-brk.nes	ntsc	600	auto
 instr_test-v5/rom_singles/16-special.nes	ntsc	600	auto
-instr_timing/instr_timing.nes	ntsc	1320	auto
+instr_timing/instr_timing.nes	ntsc	2400	auto
 instr_timing/rom_singles/1-instr_timing.nes	ntsc	1080	auto
 instr_timing/rom_singles/2-branch_timing.nes	ntsc	180	auto
 m22chrbankingtest/0-127.nes	ntsc	200	look
@@ -129,7 +129,7 @@ mmc3_irq_tests/6.MMC3_rev_B.nes	ntsc	60	auto
 mmc3_test/1-clocking.nes	ntsc	60	auto
 mmc3_test/2-details.nes	ntsc	60	auto
 mmc3_test/3-A12_clocking.nes	ntsc	60	auto
-mmc3_test/4-scanline_timing.nes	ntsc	60	auto
+mmc3_test/4-scanline_timing.nes	ntsc	200	auto
 mmc3_test/5-MMC3.nes	ntsc	60	auto
 mmc3_test/6-MMC6.nes	ntsc	60	auto
 mmc3_test_2/rom_singles/1-clocking.nes	ntsc	200	auto
@@ -159,7 +159,7 @@ nrom368/fail368.nes	ntsc	200	auto
 nrom368/test1.nes	ntsc	200	auto
 ny2011/ny2011.nes	ntsc	200	look
 oam_read/oam_read.nes	ntsc	60	auto
-oam_stress/oam_stress.nes	ntsc	60	auto
+oam_stress/oam_stress.nes	ntsc	1900	auto
 pal_apu_tests/01.len_ctr.nes	pal	60	auto
 pal_apu_tests/02.len_table.nes	pal	60	auto
 pal_apu_tests/03.irq_flag.nes	pal	60	auto

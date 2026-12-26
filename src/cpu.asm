@@ -1817,7 +1817,6 @@ scope InitCPU: {
 }
 
 ResetCPU:
-// TODO: there may need to be some mapper banking reset stuff here
   lw t0, cpu_read_map + 0xff * 4 (r0)
   li t1, 0xfffc
   addu t0, t1
@@ -1997,8 +1996,14 @@ if {defined LOG_CPU} || {defined LOG_IRQ} {
   jal NewlineAndFlushDebug
   nop
 }
+  ls_gp(lbu t0, reset_requested)
+  bnez t0, reset_instead
   sb r0, nmi_pending (r0)
   take_interrupt(0xfffa, 0)
+reset_instead:
+  la t0, Reset.Take
+  jr t0
+  nop
 
 // cpu_t0 = opcode
 handle_bad_opcode:

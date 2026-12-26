@@ -138,6 +138,9 @@ BuildMain:
   jal AddItem
   la_gp(a0, about_menu_item)
 
+  jal AddItem
+  la_gp(a0, reset_menu_item)
+
   jal FinishBuild
   nop
 
@@ -322,9 +325,12 @@ Stub:
   jr ra
   nop
 
-// Too far away for the menu table
+// These are too far away for the menu table
 SaveGame:
   j SaveExtraRAMToSRAM
+  nop
+ResetGame:
+  j Reset.Request
   nop
 
 ToggleProfileBars:
@@ -416,6 +422,7 @@ menu_item(debug_menu_item, debug_menu_msg, Menu.BuildDebug, 0)
 
 menu_item(debug_menu_back_item, back_msg, Menu.BuildMain, 0)
 menu_item(toggle_profile_bars_menu_item, toggle_profile_bars_menu_msg, Menu.ToggleProfileBars, 0)
+menu_item(reset_menu_item, reset_menu_msg, Menu.ResetGame, exit_menu_flag)
 menu_item(about_menu_item, about_menu_msg, Menu.BuildAbout, 0)
 
 constant ch_box_h(196)
@@ -441,6 +448,8 @@ model_switch_menu_msg:
 }
 debug_menu_msg:
   db "Debug...",0
+reset_menu_msg:
+  db "Reset game",0
 about_menu_msg:
   db "About...",0
 not_selected_msg:

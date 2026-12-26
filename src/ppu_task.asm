@@ -21,6 +21,8 @@ if !{defined LAB} {
   jal AutoSave.Frame
   nop
 }
+  jal Reset.Frame
+  nop
 
   ls_gp(lw t0, ppu_frame_count)
   addi t0, 1

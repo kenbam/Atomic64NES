@@ -421,7 +421,7 @@ mapper_ok:
   nop
 +
   jal AutoSave.Init
-  nop
+  ls_gp(sb r0, reset_requested)
   
   lw ra, -8(sp)
   jr ra

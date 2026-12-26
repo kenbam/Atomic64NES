@@ -271,6 +271,10 @@ include "ppu_overlays.asm"
 // Runs rarely, or is data
 include "menu.asm"
 include "save_data.asm"
+begin_bss()
+reset_requested:; db 0
+align(4)
+end_bss()
 include "lib/debug_print.asm"
 startup_message:
   db "Welcome to Neon64!\n",0
@@ -330,6 +334,7 @@ begin_overlay_region(save_overlay)
 begin_overlay(save)
 include "save.asm"
 include "autosave.asm"
+include "reset.asm"
 end_overlay()
 pullvar base
 
