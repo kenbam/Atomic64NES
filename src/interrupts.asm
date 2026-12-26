@@ -15,6 +15,21 @@ irq_time:;        dd 0  // when the IRQ line went active
 nmi_time:;        dd 0  // when NMI was raised
 stolen_until:;    dd 0  // the instruction that ends here was stopped by OAM DMA...
 stolen_cycles:;   dd 0  // ...for so long
+dmc_stopped_until:; dd 0  // end of the last DMA for the sample channel
+dmc_stop_start:;    dd 0  // and the end of its first cycle
+
+// Sets {out} to 0 when the access of this moment is the one at which a DMA for the sample channel
+// stopped the CPU. {now} gets the time.
+macro stopped_here(out, now, tmp) {
+  ld {now}, target_cycle (r0)
+  ld {out}, dmc_stopped_until (r0)
+  dadd {now}, cycle_balance
+  bne {out}, {now}, stopped_here_done{#}
+  ld {tmp}, dmc_stop_start (r0)
+  daddi {tmp}, 3 * cpu_div
+  dsub {out}, {now}, {tmp}
+stopped_here_done{#}:
+}
 
 // The CPU loop reads these two together as a dh
 interrupt_pending:

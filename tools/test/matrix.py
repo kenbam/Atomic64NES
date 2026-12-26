@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""matrix.py CORE.rom CORE.sym TESTS_DIR OUT_DIR LIST [-j N] [-k TEXT]: runs NES test ROMs in the changed gopher64.
+"""matrix.py CORE.rom CORE.sym TESTS_DIR OUT_DIR LIST [-j N] [-k REGEX] [--part I/N]: runs NES test ROMs in the changed gopher64.
 
 LIST has one test per line: file, region (ntsc or pal), frames, way to read the result.
 Ways: auto (status byte at $6000, or words on the screen), look (only a picture and its hash).
 Writes OUT_DIR/matrix.txt, one line per test, and a folder per test with log and picture.
 """
-import re, argparse, concurrent.futures, hashlib, os, re, shutil, signal, subprocess, time
+import argparse, concurrent.futures, hashlib, os, re, shutil, signal, subprocess, time
 
 p = argparse.ArgumentParser()
 p.add_argument('core'); p.add_argument('sym'); p.add_argument('tests'); p.add_argument('out'); p.add_argument('list')
 p.add_argument('-j', type=int, default=2); p.add_argument('-k', default='')
+p.add_argument('--part', default='1/1', help='every Nth test, starting with the Ith')
 a = p.parse_args()
 
 RUN = os.environ.get('RIG_RUN', os.path.expanduser('~/n64/suite/run.sh'))
@@ -113,6 +114,8 @@ tests = []
 for line in open(a.list):
     f = line.rstrip('\n').split('\t')
     if len(f) == 4 and not line.startswith('#') and re.search(a.k, f[0]): tests.append(f)
+part, parts = map(int, a.part.split('/'))
+tests = tests[part - 1::parts]
 os.makedirs(a.out, exist_ok=True)
 with concurrent.futures.ThreadPoolExecutor(a.j) as pool: lines = list(pool.map(run, tests))
 with open(os.path.join(a.out, 'matrix.txt'), 'w') as f: f.write('\n'.join(lines) + '\n')

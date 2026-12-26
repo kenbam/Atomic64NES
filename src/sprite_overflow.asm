@@ -12,7 +12,7 @@ end_low_page()
 // clobbers t0-t4, a0-a3
 scope SpriteOverflow: {
   lbu a3, cur_scanline (r0)
-  addi t0, a3, -239
+  addi t0, a3, -240
   bgez t0, none
   la_gp(t0, num_sprites_line + 1)
   add t0, a3
@@ -22,6 +22,8 @@ scope SpriteOverflow: {
   bltz t0, none
   andi t1, 0b0010'0000
   bnez t1, none
+  ld t1, ppu_overflow_cycle (r0)
+  bgez t1, none       // an earlier line of this frame has set it
 
 // Go on after the eighth sprite
   sll t0, a3, 3

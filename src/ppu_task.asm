@@ -106,30 +106,11 @@ constant rambo_irq_delay(8)
   daddi cycle_balance, sprite_fetch_pixels * ppu_div
 }
 
-  lbu t0, ppu_mask (r0)
-  andi t0, 0b0001'0000
-  bnez t0, sprites_enabled
-  nop
-
-// Init shift regs
-  lui ppu_t0, 0xffff
-  lli ppu_t1, 0
-  lli ppu_t2, 0
-  lli t9, 0
-
-// Zero sprites on this line
-  lbu t0, cur_scanline (r0)
-  la_gp(a0, num_sprites_line)
-  add a0, t0
-  sb r0, 0(a0)
-
-  sb r0, sp0_pattern (r0)
-
-  j sprite_fetch_done
-  nop
-
-sprites_enabled:
 // ##### Precompute what sprites end up on what lines.
+  lbu t0, ppu_mask (r0)
+  andi t0, 0b0001'1000
+  beqz t0, no_sprites
+  nop
 
 
   lbu t9, are_sprites_evaled (r0)
@@ -140,7 +121,7 @@ sprites_enabled:
 
 // Clear all counters
   la_gp(t0, num_sprites_line)
-  lli t1, 240
+  lli t1, 248
 -
   sd r0, 0 (t0)
   addi t1, -8
@@ -164,8 +145,8 @@ all_spr_loop:
 
 next_line:
   beq t1, a3, eval_next // end of sprite
-  addi t2, t1, -0xef
-  bgez t2, eval_next // offscreen
+  addi t2, t1, -0xf0
+  bgez t2, eval_next // offscreen, but line 240 still counts for the overflow flag
   add t2, t1, a0
 
   lbu t3, 0 (t2)      // # sprites on this line
@@ -229,6 +210,30 @@ yes_sprites_evaled:
   jal SpriteOverflow
   nop
 
+  lbu t0, ppu_mask (r0)
+  andi t0, 0b0001'0000
+  bnez t0, sprites_enabled
+  nop
+
+no_sprites:
+// Init shift regs
+  lui ppu_t0, 0xffff
+  lli ppu_t1, 0
+  lli ppu_t2, 0
+  lli t9, 0
+
+// Zero sprites on this line
+  lbu t0, cur_scanline (r0)
+  la_gp(a0, num_sprites_line)
+  add a0, t0
+  sb r0, 0(a0)
+
+  sb r0, sp0_pattern (r0)
+
+  j sprite_fetch_done
+  nop
+
+sprites_enabled:
 // ##### Fetch sprites
   andi t9, 0b1'0000
   beqz t9, spr_8x8
@@ -1043,14 +1048,9 @@ if {defined PPU_MMC4} {
   lli a0, 1
 +
 
-  lbu t0, cur_scanline (r0)
-  lli t1, 240
-  beq t0, t1, postrender_line
-  nop
-
   lbu t0, ppu_mask (r0)
   andi t0, 0b0001'1000
-  beqz t0, line_loop
+  beqz t0, line_end
   nop
 
 // Increment fine Y
@@ -1075,10 +1075,27 @@ if {defined PPU_MMC4} {
   lhu t1, ppu_scroll (r0)
   andi t0, 0b111'1011'1110'0000 // X = 0
   andi t1, 0b000'0100'0001'1111 // Select X scroll
-  j line_loop
   or ppu_vaddr, t0, t1
 
-postrender_line:
+line_end:
+  lbu t0, cur_scanline (r0)
+  lli t1, 240
+  bne t0, t1, line_loop
+  nop
+
+// post-render line. The PPU has fetched the first two tiles of it at the end of line 239.
+  lbu t0, ppu_mask (r0)
+  andi t0, 0b0001'1000
+  beqz t0,+
+  andi t0, ppu_vaddr, 0b1'1111
+  addi t0, 2
+  andi t1, t0, 0b10'0000
+  sll t1, 10 - 5
+  andi t0, 0b1'1111
+  andi t2, ppu_vaddr, 0b111'1111'1110'0000
+  or ppu_vaddr, t0, t2
+  xor ppu_vaddr, t1
++
 if {defined DUMP_VRAM} {
   addi sp, 4*3
 

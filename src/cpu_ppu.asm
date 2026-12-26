@@ -136,7 +136,18 @@ jump_table:
 reg1:
   lbu t0, ppu_mask (r0)
   sb cpu_t0, ppu_mask (r0)
+  andi t1, cpu_t0, 0b0001'1000
+  bnez t1,+
   xor t0, cpu_t0
+// Without rendering the search for sprites stops
+  ld t1, target_cycle (r0)
+  ld t2, ppu_overflow_cycle (r0)
+  dadd t1, cycle_balance
+  dsub t1, t2
+  bgez t1,+
+  daddi t1, r0, -1
+  sd t1, ppu_overflow_cycle (r0)
++
   andi t0, 0b1110'0001
   beqz t0, done_restore_ra
   nop

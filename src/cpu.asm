@@ -1800,6 +1800,9 @@ scope InitCPU: {
   sh r0, interrupt_pending (r0)
   sb r0, irq_pending (r0)
   sd r0, stolen_until (r0)
+  daddi t0, r0, -1
+  sd t0, dmc_stopped_until (r0)
+  sd r0, dmc_stop_start (r0)
 
 // Begin running task
 

@@ -57,6 +57,15 @@ read_joy:
   ls_gp(lbu t0, joy_strobe)
   lhu t1, joy_shift - gp_base (t2)
 
+  stopped_here(t3, t4, a0)
+  bnez t3, joy_read_once
+  nop
+// A DMA for the sample channel that stops the CPU at this read repeats it, and a bit gets lost
+  bnez t0, joy_read_once
+  nop
+  sll t1, 1
+  ori t1, 1
+joy_read_once:
   bnez t0,+
   srl cpu_t1, t1, 15
 // Simulate open bus, last read would have likely been the 0x40
@@ -237,6 +246,11 @@ io_write_label(0x4013)
 
 io_write_label(0x4014)
 // Stops the CPU for 513 cycles, or 514 if it has to wait for an even one
+  stopped_here(t3, t4, a0)
+  bnez t3,+
+  nop
+  daddi cycle_balance, -2 * cpu_div // one DMA stops the CPU for both
++
   ld t0, target_cycle (r0)
   lli t2, 513 * cpu_div
   dadd t0, cycle_balance

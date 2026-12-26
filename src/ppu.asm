@@ -18,6 +18,7 @@ ppu_bg_x_lines:; dd 0
 ppu_sp_pri:;  dd 0
 ppu_sp0_cycle:; dd 0      // sprite 0 may hit from this time on, -1 for never
 ppu_vblank_cycle:; dd 0   // start of the current or next vertical blank
+data_read_time:; dd 0     // last read of $2007
 
 ppu_catchup_cb:; dw 0
 ppu_a12_mask:; dh 0  // 0x1000 on cartridges that watch address line 12
@@ -56,9 +57,9 @@ working_rgb_palette:; fill 32*2
 palette_ram:; fill 32
 
 align(8)
-num_sprites_line:; fill 240
+num_sprites_line:; fill 248    // line 240 is searched but not drawn
 align(8)
-sprites_line:; fill 8*240
+sprites_line:; fill 8*248
 
 align(8)
 ppu_catchup_current_cycle:; dd 0
@@ -325,8 +326,14 @@ WriteCtrl:
   or t2, t3
   sh t2, ppu_scroll (r0)
 
-// NMI
   xor t1, t0, cpu_t0
+  andi t2, t1, 0b0010'0000 // sprite height
+  beqz t2,+
+  nop
+  sb r0, are_sprites_evaled (r0)
++
+
+// NMI
   andi t1, 0b1000'0000
   beqz t1,+
   sb cpu_t0, ppu_ctrl (r0)
@@ -540,6 +547,7 @@ WriteOAM:
   andi t1, 0xff
   sb t1, oam_addr (r0)
   add t2, t3
+  sb r0, are_sprites_evaled (r0)
   jr ra
   sb cpu_t0, 0 (t2)
 
@@ -600,6 +608,26 @@ read_status_suppress:
 
 ReadData:
 // Out: cpu_t1
+// A DMA for the sample channel that stops the CPU at this read repeats it
+  stopped_here(t0, t1, t2)
+  ld t2, data_read_time (r0)
+  sd t1, data_read_time (r0)
+// The second of two reads in consecutive cycles does nothing
+  daddi t2, cpu_div
+  bne t2, t1,+
+  nop
+  jr ra
+  lbu cpu_t1, ppu_open_bus (r0)
++
+  bnez t0,+
+  move a3, ra
+  jal read_data_once
+  nop
+  jal read_data_once
+  nop
+  move ra, a3
++
+read_data_once:
   lbu t1, ppu_ctrl (r0)
   move t0, ppu_vaddr
   andi t1, 0b0100 // increment
@@ -673,6 +701,12 @@ OAMDMA:
 -
   lbu t4, 0 (t0)
   add t8, t1, t3
+  andi t9, t1, 0b11
+  xori t9, 2
+  bnez t9,+
+  nop
+  andi t4, 0b1110'0011    // these attribute bits don't exist
++
   sb t4, 0 (t8)
   addi t1, 1
   andi t1, 0xff

@@ -511,10 +511,6 @@ WriteDMCSampleAddr:
   nop
   lw ra, cpu_rw_handler_ra (r0)
 
-  sll t0, cpu_t0, 6 // *64
-  ori t0, 0x4000
-  ls_gp(sh t0, apu_dmc_cur_addr)
-
   jr ra
   ls_gp(sb cpu_t0, apu_dmc_regs + 2)
 
@@ -544,15 +540,43 @@ scope DMCRead: {
   nop
 +
 
-// Spend 4 CPU cycles for the read
+// The read stops the CPU for 3 cycles after a write to $4015, else for 4, one cycle from now.
+// Within a sprite DMA, which has stopped the CPU already, it takes 2. In the last cycles of one
+// it takes 1 or 3.
   lbu t0, running_task (r0)
-  lli t1, cpu_inst_task
-  beql t0, t1,+
-  daddi cycle_balance, 4 * cpu_div
-  ld t0, task_times + cpu_inst_task * 8 (r0)
-  daddi t0, 4 * cpu_div
-  sd t0, task_times + cpu_inst_task * 8 (r0)
+  bnez t0,+               // cpu_inst_task is 0
+  nop
+  j dmc_cpu_stopped
+  daddi cycle_balance, 3 * cpu_div
 +
+  ld t0, task_times + cpu_inst_task * 8 (r0)
+  ld t1, target_cycle (r0)
+  ld t2, stolen_until (r0)
+  dadd t1, cycle_balance
+  daddi t1, 2 * cpu_div
+  sd t1, dmc_stop_start (r0)
+  dsub t1, t2, t1         // cycles left of the sprite DMA
+  bltz t1,+
+  lli t3, 4 * cpu_div
+
+  daddi t4, t1, -2 * cpu_div
+  bltz t4, dmc_in_sprite_dma
+  lli t3, 3 * cpu_div
+  daddi t4, -2 * cpu_div
+  bltz t4, dmc_in_sprite_dma
+  lli t3, 1 * cpu_div
+  lli t3, 2 * cpu_div
+dmc_in_sprite_dma:
+  ld t1, stolen_cycles (r0)
+  dadd t2, t3
+  sd t2, stolen_until (r0)
+  dadd t1, t3
+  sd t1, stolen_cycles (r0)
++
+  dadd t0, t3
+  sd t0, task_times + cpu_inst_task * 8 (r0)
+  sd t0, dmc_stopped_until (r0)
+dmc_cpu_stopped:
 
   ls_gp(lhu t0, apu_dmc_cur_addr)
   ls_gp(lhu t1, apu_dmc_length_left)
