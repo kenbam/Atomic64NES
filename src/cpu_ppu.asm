@@ -29,17 +29,15 @@ if {defined LOG_READ_PPU} {
 
 jump_table:
   dw reg0, reg1, PPU.ReadStatus, reg3
-  dw reg4, reg5, reg6, PPU.ReadData
+  dw PPU.ReadOAM, reg5, reg6, PPU.ReadData
 
 reg0:
 reg1:
 reg3:
-reg4:
 reg5:
 reg6:
-// TODO not implemented yet
   j done
-  lli cpu_t1, 0
+  lbu cpu_t1, ppu_open_bus (r0)
 
 done_restore_ra:
   lw ra, cpu_rw_handler_ra (r0)
@@ -71,6 +69,8 @@ if {defined LOG_READ_PPU} {
   jr ra
   nop
 }
+
+constant ppu_open_bus_fade_frames(36)  // about 600 ms
 
 scope ppu_write_handler: {
 // cpu_t0: value
@@ -106,6 +106,9 @@ if {defined LOG_PPU} {
   lw ra, cpu_rw_handler_ra (r0)
 }
 
+  sll t1, cpu_t0, 8
+  ori t1, ppu_open_bus_fade_frames
+  sh t1, ppu_open_bus (r0)
   lw t1, ppu_catchup_cb (r0)
   sw ra, cpu_rw_handler_ra (r0)
 -

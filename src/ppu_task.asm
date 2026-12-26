@@ -58,6 +58,7 @@ scope FrameLoop: {
   sb t0, ppu_status (r0)
   daddi t0, r0, -1
   sd t0, ppu_sp0_cycle (r0)
+  sd t0, ppu_overflow_cycle (r0)
 
   bgezal cycle_balance, Scheduler.Yield
   nop
@@ -70,11 +71,11 @@ scope FrameLoop: {
 
   lbu t1, odd_frame (r0)
   lbu t0, ppu_mask (r0)
-  xori t2, t1, 1
-  sb t2, odd_frame (r0)
+  xori t1, 1
+  sb t1, odd_frame (r0)
 
   andi t0, 0b001'1000
-// If rendering is disabled, don't reset scroll or skip idle
+// If rendering is disabled, don't reset scroll
   beqz t0, line_loop
   sb r0, cur_scanline (r0)
 
@@ -83,16 +84,10 @@ scope FrameLoop: {
 // This combines the end-of-scanline reset of X with the start-of-frame reset of Y
   lhu ppu_vaddr, ppu_scroll (r0)
 
-// Skip the idle cycle on odd frames.
-// Technically this goes at the end of the prerender line, but shouldn't matter
-  bnez t1, skip_idle
-  nop
-
 line_loop:
 // First (idle) cycle
 // Technically at the beginning of the visible pixels, but shouldn't matter here (sp0 hit is another story)
   daddi cycle_balance, idle_pixels * ppu_div
-skip_idle:
 
 if {defined LOG_VRAM_ADDR} {
   move a0, ppu_vaddr
@@ -165,7 +160,7 @@ constant rambo_irq_delay(8)
   add a0, t0
   sb r0, 0(a0)
 
-  sb r0, sp0_this_line (r0)
+  sb r0, sp0_pattern (r0)
 
   j sprite_fetch_done
   nop
@@ -268,11 +263,13 @@ if {defined LOG_SPRITES} {
 }
 
 yes_sprites_evaled:
+  jal SpriteOverflow
+  nop
 
 // ##### Fetch sprites
   andi t9, 0b1'0000
   beqz t9, spr_8x8
-  sb r0, sp0_this_line (r0)
+  sb r0, sp0_pattern (r0)
 
 macro sprite_fetch(height) {
   la_gp(a0, num_sprites_line)
@@ -338,9 +335,6 @@ if {height} == 8 {
   add t4, gp
   sb t8, mapper10_latch - gp_base (t4)
 +
-} else {
-// 8x16 is not used, I think?
-  syscall 1
 }
 }
 
@@ -400,10 +394,14 @@ if {defined PPU_MMC2} {
 // Check if this is sp0
   bne t1, a1,+
   sll t9, 1
-// Save its solid pixels
-// TODO this should take into account X flip
+// Save its solid pixels, flipped if necessary (bit 6)
+  sll t1, t3, 31-6
+  bgez t1, sp0_not_flipped_{height}
   or t1, t4, t8
-  sb t1, sp0_this_line (r0)
+  add t1, gp
+  lbu t1, hflip_table - gp_base (t1)
+sp0_not_flipped_{height}:
+  sb t1, sp0_pattern (r0)
 +
 
 // Priority
@@ -528,6 +526,25 @@ if {defined PPU_MMC4} {
   lli t1, 0x1000
 }
 
+// ##### The first line of an odd frame starts one pixel earlier if rendering is on.
+constant odd_skip_pixels(17)
+  lbu t0, cur_scanline (r0)
+  lbu t1, odd_frame (r0)
+  bnez t0, no_odd_skip
+  nop
+  beqz t1, no_odd_skip
+  nop
+  daddi cycle_balance, odd_skip_pixels * ppu_div
+  bgezal cycle_balance, Scheduler.Yield
+  nop
+  lbu t0, ppu_mask (r0)
+  daddi cycle_balance, -odd_skip_pixels * ppu_div
+  andi t0, 0b1'1000
+  beqz t0, no_odd_skip
+  nop
+  daddi cycle_balance, -ppu_div
+no_odd_skip:
+
 // ##### Fetch background
 // TODO This really belongs at the start of visible pixels
   daddi cycle_balance, bg_dummy_nt_pixels * ppu_div
@@ -587,20 +604,21 @@ bg_render_enabled:
   dadd t1, cycle_balance
   ls_gp(sd t1, ppu_catchup_current_cycle)
 
-// FIXME fake sp0, set if there are any solid pixels in sp0
-  lbu t0, sp0_this_line (r0)
+// Look for a hit if sprite 0 is on this line and has not hit yet
+constant sp0_hit_delay(1)
+  lbu t0, sp0_pattern (r0)
+  lbu t3, ppu_status (r0)
   beqz t0,+
-  ld t3, ppu_sp0_cycle (r0)
-
+  andi t3, 0b0100'0000
+  bnez t3,+
   ls_gp(lbu t0, oam + 3) // sp0 X
-  bgez t3,+
-  addi t0, 1  // delay of 1 pixel
-  andi t3, t0, 0xff
-  bne t3, t0,+  // no hit on X=255
+  addi t0, sp0_hit_delay + bg_prefetch_pixels
   ppu_mul(t0, t3)
   dadd t2, t0, t1
-  daddi t2, bg_prefetch_pixels * ppu_div
+  ls_gp(lw t0, bg_pat_pos)
+  sd t2, sp0_line_cycle (r0)
   sd t2, ppu_sp0_cycle (r0)
+  sw t0, sp0_bg_line_pos (r0)
 +
 
   daddi cycle_balance, bg_fetch_tiles * tile_pixels * ppu_div
@@ -966,6 +984,15 @@ MMC5_fetch_loop:
 }
 
 bg_fetch_flush:
+// The line is complete, decide about sprite 0
+  ld t0, ppu_sp0_cycle (r0)
+  bltz t0,+
+  ld a0, target_cycle (r0)
+  jal Sprite0.Check
+  dadd a0, cycle_balance
+  daddi t0, r0, -1
+  sd t0, ppu_sp0_cycle (r0)
++
 if {defined PPU_MMC2} || {defined PPU_MMC4} {
 // Tile 34
   andi t0, ppu_vaddr, 0b1100'0000'0000  // NT select
@@ -1139,9 +1166,22 @@ if {defined PPU_MMC5} {
 }
 
 // vblank scanlines
+  ld t0, target_cycle (r0)
+  dadd t0, cycle_balance
+  sd t0, ppu_vblank_cycle (r0)
   bgezal cycle_balance, Scheduler.Yield
   nop
 
+  lbu t2, ppu_open_bus_frames (r0)
+  addi t2, -1
+  bgtz t2,+
+  sb t2, ppu_open_bus_frames (r0)
+  sh r0, ppu_open_bus (r0)
++
+
+  lbu t2, ppu_vblank_suppressed (r0)
+  sb r0, ppu_vblank_suppressed (r0)
+  bnez t2,+
   lbu t0, ppu_status (r0)
   lbu t1, ppu_ctrl (r0)
   ori t0, 0b1000'0000
@@ -1149,9 +1189,9 @@ if {defined PPU_MMC5} {
 
   andi t1, 0b1000'0000
   sb t1, nmi_pending (r0)
-  ld t0, target_cycle (r0)
-  dadd t0, cycle_balance
+  ld t0, ppu_vblank_cycle (r0)
   sd t0, nmi_time (r0)
++
 
   la t0, (vblank_lines * scanline_pixels - vblank_delay) * ppu_div
   dadd cycle_balance, t0

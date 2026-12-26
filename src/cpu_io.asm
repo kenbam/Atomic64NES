@@ -75,8 +75,8 @@ not_read_4016:
   beqz t0, read_joy
   addi t2, 2
 
-// TODO nothing implemented yet
-  lli cpu_t1, 0
+// Nothing here answers. The last byte on the bus was the high address byte.
+  srl cpu_t1, 8
 
 io_read_done:
 

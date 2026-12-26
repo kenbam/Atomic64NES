@@ -16,7 +16,8 @@ ppu_bg32_pat_lines:;  dd 0,0
 ppu_bg32_atr_lines:;  dd 0
 ppu_bg_x_lines:; dd 0
 ppu_sp_pri:;  dd 0
-ppu_sp0_cycle:; dd 0
+ppu_sp0_cycle:; dd 0      // sprite 0 may hit from this time on, -1 for never
+ppu_vblank_cycle:; dd 0   // start of the current or next vertical blank
 
 ppu_catchup_cb:; dw 0
 
@@ -28,11 +29,14 @@ ppu_read_buffer:; db 0
 ppu_ctrl:;    db 0
 ppu_mask:;    db 0
 ppu_status:;  db 0
+ppu_vblank_suppressed:; db 0
+align(2)
+ppu_open_bus:; db 0       // last value on the bus to the CPU
+ppu_open_bus_frames:; db 0  // until it fades
 cur_scanline:;  db 0
 odd_frame:;   db 0
 oam_addr:;    db 0
 are_sprites_evaled:;  db 0
-sp0_this_line:; db 0
 chosen_fine_x_scroll:; db 0
 
 align(4)
@@ -125,6 +129,9 @@ include "ppu_task.asm"
 
 end_overlay_region()
 
+include "sprite0.asm"
+include "sprite_overflow.asm"
+
 scope PPU {
 Init:
   addi sp, 8
@@ -140,6 +147,8 @@ Init:
   sb r0, ppu_ctrl (r0)
   sb r0, ppu_mask (r0)
   sb r0, ppu_status (r0)
+  sb r0, ppu_vblank_suppressed (r0)
+  sh r0, ppu_open_bus (r0)
   sb r0, cur_scanline (r0)
   sb r0, odd_frame (r0)
   sb r0, oam_addr (r0)
@@ -445,23 +454,58 @@ WriteOAM:
 ReadStatus:
 // Out: cpu_t1
 
+  ld a0, target_cycle (r0)
   ld t1, ppu_sp0_cycle (r0)
-  sb r0, ppu_scroll_latch (r0)
-// Check for sp0 hit
+  dadd a0, cycle_balance
   bltz t1,+
+  sb r0, ppu_scroll_latch (r0)
+  dsub t0, a0, t1
+  bltz t0,+
+  lw t1, ppu_catchup_cb (r0)
+// Sprite 0 may have hit by now
+  beqz t1, read_status_fetched
+  nop
+  jalr t1
+  nop
+  ld a0, target_cycle (r0)
+  dadd a0, cycle_balance
+read_status_fetched:
+  jal Sprite0.Check
+  nop
++
+  ld t1, ppu_overflow_cycle (r0)
   lbu cpu_t1, ppu_status (r0)
-  ld t0, target_cycle (r0)
-  dadd t0, cycle_balance
-  dsub t0, t1
+  bltz t1,+
+  dsub t0, a0, t1
   bltz t0,+
   daddi t0, r0, -1
-  ori cpu_t1, 0b0100'0000 // sp0 hit
-  sd t0, ppu_sp0_cycle (r0)
+  ori cpu_t1, 0b0010'0000
+  sd t0, ppu_overflow_cycle (r0)
 +
-
+  ld t1, ppu_vblank_cycle (r0)
   andi t0, cpu_t1, 0b0111'1111
-  jr ra
   sb t0, ppu_status (r0)
+  dsub t1, a0, t1       // time since vertical blank started
+  daddi t2, t1, ppu_div
+  beqz t2, read_status_suppress
+  sltiu t2, t1, 2 * ppu_div
+// A read in the first moments sees the flag but stops the NMI
+  beqz t2, read_status_done
+  nop
+  sb r0, nmi_pending (r0)
+read_status_done:
+  lbu t0, ppu_open_bus (r0)
+  andi cpu_t1, 0b1110'0000
+  andi t0, 0b0001'1111
+  or cpu_t1, t0
+  j ppu_read_handler.done_restore_ra
+  sb cpu_t1, ppu_open_bus (r0)
+
+read_status_suppress:
+// One pixel before, the flag won't be set at all
+  lli t1, 1
+  j read_status_done
+  sb t1, ppu_vblank_suppressed (r0)
 
 ReadData:
 // Out: cpu_t1
@@ -488,10 +532,35 @@ ReadData:
   andi t3, t0, 0x1f
   add t3, gp
 
+// The upper 2 bits come from the bus. Grayscale also changes what is read.
   lbu cpu_t1, palette_ram - gp_base (t3)
+  lbu t2, ppu_mask (r0)
+  lbu t0, ppu_open_bus (r0)
+  andi t2, 1
+  beqz t2, palette_read_color
+  andi t0, 0b1100'0000
+  andi cpu_t1, 0b11'0000
+palette_read_color:
+  andi cpu_t1, 0b11'1111
+  or cpu_t1, t0
 +
+  sb cpu_t1, ppu_open_bus (r0)
   jr ra
   sb t1, ppu_read_buffer (r0)
+
+ReadOAM:
+// Out: cpu_t1
+  lbu t0, oam_addr (r0)
+  add t1, t0, gp
+  lbu cpu_t1, oam - gp_base (t1)
+  andi t0, 0b11
+  xori t0, 2
+  bnez t0,+
+  nop
+  andi cpu_t1, 0b1110'0011  // these attribute bits don't exist
++
+  jr ra
+  sb cpu_t1, ppu_open_bus (r0)
 
 OAMDMA:
 // In: cpu_t0
