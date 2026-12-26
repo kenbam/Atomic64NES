@@ -322,6 +322,11 @@ Stub:
   jr ra
   nop
 
+// Too far away for the menu table
+SaveGame:
+  j SaveExtraRAMToSRAM
+  nop
+
 ToggleProfileBars:
   ls_gp(lbu t0, profile_bars_enabled)
   xori t0, 1
@@ -405,7 +410,7 @@ macro menu_item(name, msg, proc, flags) {
 align(8)
 menu_item(ok_menu_item, ok_menu_msg, Menu.Stub, exit_menu_flag)
 menu_item(dismiss_menu_item, dismiss_menu_msg, Menu.Stub, exit_menu_flag)
-menu_item(save_ram_sram_menu_item, save_ram_sram_menu_msg, SaveExtraRAMToSRAM, exit_menu_flag)
+menu_item(save_ram_sram_menu_item, save_ram_sram_menu_msg, Menu.SaveGame, exit_menu_flag)
 menu_item(model_switch_menu_item, model_switch_menu_msg, SwitchModel, exit_menu_flag)
 menu_item(debug_menu_item, debug_menu_msg, Menu.BuildDebug, 0)
 
