@@ -49,8 +49,9 @@ def screen(log):
     return re.sub(r'\s+', ' ', ' '.join(lines)).strip()
 
 def wait_for_room():
-    limit = float(os.environ.get('MAX_LOAD', '20'))
-    while os.getloadavg()[0] >= limit: time.sleep(10)
+    """Waits until the load is below MAX_LOAD. Stops when less than MIN_FREE_GB of disk is left."""
+    while os.getloadavg()[0] >= float(os.environ.get('MAX_LOAD', '20')): time.sleep(10)
+    if shutil.disk_usage(a.out).free < float(os.environ.get('MIN_FREE_GB', '4')) * 1e9: raise SystemExit('disk is nearly full')
 
 def run(test):
     name, region, frames, way = test
