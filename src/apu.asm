@@ -3,6 +3,8 @@
 //define LOG_DMC()
 
 constant apu_min_render_cycles(cycles_per_sample * 3)
+constant apu_reset_delay(3)
+constant frame_step_reset(7)  // in FrameStep.step_jump_table
 
 constant apu_p1(0)
 constant apu_p2(1)
@@ -107,8 +109,10 @@ if {defined LOG_DMC} {
   jal Scheduler.ScheduleTaskFromNow
   lli a2, apu_dmc_task
 
-  jal ResetFrameCounter
-  nop
+  la a0, apu_step_1 * cpu_div
+  la_gp(a1, FrameStep)
+  jal Scheduler.ScheduleTaskFromNow
+  lli a2, apu_frame_task
 
   lw ra, -8(sp)
   jr ra
@@ -119,55 +123,44 @@ WriteFrameCounter:
   jal Render
   nop
 
-  jal ResetFrameCounter
   ls_gp(sb cpu_t0, apu_frame_mode)
 
-  andi t0, cpu_t0, 0b1000'0000 // mode
+  andi t0, cpu_t0, 0b0100'0000 // IRQ inhibit
   beqz t0,+
   nop
-// Write to 0x4017 in 5-step mode (bit 7 set) immediately clocks
-  jal FrameStep.ClockEnvelopeLinear
-  nop
-  jal FrameStep.ClockLengthSweep
-  nop
-+
-
-  lw ra, cpu_rw_handler_ra (r0)
-
-  jr ra
-  nop
-
-ScheduleFrameStep:
-  sw ra, 0(sp)
-  addi sp, 8
-
-  la a0, apu_quarter_frame_cycles
-  la_gp(a1, FrameStep)
-  jal Scheduler.ScheduleTaskFromNow
-  lli a2, apu_frame_task
-
-  lw ra, -8(sp)
-  jr ra
-  addi sp, -8
-
-ResetFrameCounter:
-  sw ra, 0(sp)
-  addi sp, 8
-
-  ls_gp(sb r0, apu_frame_counter)
-
-// Reset IRQ
   irq_clear(intAPUFrame, t0, t1)
   ls_gp(lbu t1, apu_irqs)
   andi t1, 0b1011'1111
   ls_gp(sb t1, apu_irqs)
++
 
-  jal ScheduleFrameStep
+// The counter starts again 3 cycles later, or 4 if the write is in the middle of an APU cycle
+  ld t0, target_cycle (r0)
+  lli a0, apu_reset_delay * cpu_div
+  dadd t0, cycle_balance
+  andi t0, cpu_div & (0 - cpu_div)
+  bnez t0,+
   nop
+  addi a0, cpu_div
++
 
-  lw ra, -8(sp)
+  lli t0, frame_step_reset
+  andi t1, cpu_t0, 0b1000'0000 // mode
+  bnez t1,+
+  ls_gp(sb t0, apu_frame_counter)
+  lui t0, (apu_step_1 * cpu_div) >> 16
+  ori t0, (apu_step_1 * cpu_div) & 0xffff
+  add a0, t0
+  ls_gp(sb r0, apu_frame_counter)
++
+
+  la_gp(a1, FrameStep)
+  jal Scheduler.ScheduleTaskFromNow
+  lli a2, apu_frame_task
+
+  lw ra, cpu_rw_handler_ra (r0)
   jr ra
-  addi sp, -8
+  nop
 
 scope WriteEnable: {
 // cpu_t0: Write to 0x4015
@@ -870,69 +863,97 @@ if {defined LOG_FRAME_COUNTER} {
   jal Render
   nop
 
-  ls_gp(lbu t1, apu_frame_mode)
   ls_gp(lbu t0, apu_frame_counter)
-
-  andi t1, 0b1000'0000 // frame mode, 1 = 5-step
-  beqz t1,+
-  addi t2, t0, 1
-  addi t0, 4
-+
   sll t0, 2
   add t0, gp
   lw t0, step_jump_table - gp_base (t0)
   jr t0
-  ls_gp(sb t2, apu_frame_counter)
+  nop
 
+// The numbers in this table are kept in apu_frame_counter.
+// Bit 7 of apu_frame_mode is looked at in step 3, as the first three steps are the same.
 step_jump_table:
-  dw _4_step_1, _4_step_2, _4_step_3, _4_step_4
-  dw _5_step_1, _5_step_2, _5_step_3, done, _5_step_5
+  dw quarter_1, half_2, quarter_3
+  dw flag_4, half_4, end_4
+  dw half_5
+  dw reset
 
-_4_step_1:
-  j ClockEnvelopeLinear
-  la_gp(ra, done)
-_4_step_2:
+// {next}: next step, {cycles}: CPU cycles until then
+macro next_step(evaluate next, evaluate cycles) {
+  lli t0, {next}
+  ls_gp(sb t0, apu_frame_counter)
+  la t0, {cycles} * cpu_div
+  dadd cycle_balance, t0
+  j Scheduler.Yield
+  la_gp(ra, FrameStep)
+}
+
+quarter_1:
   jal ClockEnvelopeLinear
   nop
-  j ClockLengthSweep
-  la_gp(ra, done)
-_4_step_3:
-  j ClockEnvelopeLinear
-  la_gp(ra, done)
-_4_step_4:
+  next_step(1, apu_step_2 - apu_step_1)
+
+half_2:
   jal ClockEnvelopeLinear
-  ls_gp(sb r0, apu_frame_counter)
+  nop
   jal ClockLengthSweep
   nop
+  next_step(2, apu_step_3 - apu_step_2)
 
-  ls_gp(lbu t1, apu_frame_mode)
-  andi t1, 0b0100'0000 // IRQ inhibit
-  bnez t1,+
+quarter_3:
+  jal ClockEnvelopeLinear
+  nop
+  ls_gp(lb t0, apu_frame_mode)
+  bltz t0,+
+  nop
+  next_step(3, apu_step_4 - 1 - apu_step_3)
++
+  next_step(6, apu_step_5 - apu_step_3)
+
+// The interrupt flag is set in three cycles in a row.
+macro set_frame_irq() {
+scope {#} {
+  ls_gp(lbu t0, apu_frame_mode)
+  andi t0, 0b0100'0000 // IRQ inhibit
+  bnez t0, inhibited
   ls_gp(lbu t1, apu_irqs)
   ori t1, 0b0100'0000
   ls_gp(sb t1, apu_irqs)
   irq_raise(intAPUFrame, t0, t1)
-+
+inhibited:
+}
+}
 
-  j done
-  nop
+flag_4:
+  set_frame_irq()
+  next_step(4, 1)
 
-_5_step_1:
-  j ClockEnvelopeLinear
-  la_gp(ra, done)
-_5_step_2:
+half_4:
   jal ClockEnvelopeLinear
   nop
-  j ClockLengthSweep
-  la_gp(ra, done)
-_5_step_3:
-  j ClockEnvelopeLinear
-  la_gp(ra, done)
-_5_step_5:
+  jal ClockLengthSweep
+  nop
+  set_frame_irq()
+  next_step(5, 1)
+
+end_4:
+  set_frame_irq()
+  next_step(0, apu_step_1)
+
+half_5:
   jal ClockEnvelopeLinear
-  ls_gp(sb r0, apu_frame_counter)
-  j ClockLengthSweep
-  la_gp(ra, done)
+  nop
+  jal ClockLengthSweep
+  nop
+  next_step(0, 1 + apu_step_1)
+
+// 5-step mode was written to 0x4017
+reset:
+  jal ClockEnvelopeLinear
+  nop
+  jal ClockLengthSweep
+  nop
+  next_step(0, apu_step_1)
 
 ClockEnvelopeLinear:
 apu_clock_linear_counter()
@@ -953,12 +974,6 @@ apu_clock_sweep(apu_p1)
 apu_clock_sweep(apu_p2)
   jr ra
   nop
-
-done:
-  la t0, apu_quarter_frame_cycles
-  dadd cycle_balance, t0
-  j Scheduler.Yield
-  la_gp(ra, FrameStep)
 }
 
 scope Render: {

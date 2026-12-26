@@ -4,8 +4,12 @@ constant cpu_div(12)
 constant ppu_div(4)
 constant vblank_lines(20)
 
-// TODO lots of weird half-APU-cycle details here
-constant apu_quarter_frame_cycles(7457*cpu_div)
+// CPU cycles from the reset of the frame counter to its steps
+constant apu_step_1(7457)
+constant apu_step_2(14913)
+constant apu_step_3(22371)
+constant apu_step_4(29829)
+constant apu_step_5(37281)
 
 align(2)
 noise_period_table:
@@ -36,7 +40,11 @@ constant cpu_div(16)
 constant ppu_div(5)
 constant vblank_lines(70)
 
-constant apu_quarter_frame_cycles(8313*cpu_div)
+constant apu_step_1(8313)
+constant apu_step_2(16627)
+constant apu_step_3(24939)
+constant apu_step_4(33253)
+constant apu_step_5(41565)
 
 align(2)
 noise_period_table:
