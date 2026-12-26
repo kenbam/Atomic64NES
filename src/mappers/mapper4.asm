@@ -30,18 +30,13 @@ end_bss()
 MMC3ScanlineCounter:
 } // end of base-only values
   ls_gp(lbu t0, mmc3_scanline_counter)
-  ls_gp(lbu t2, mmc3_scanline_latch)
   bnez t0,+
   addi t0, -1
-
-// Reload
-  jr ra
-  ls_gp(sb t2, mmc3_scanline_counter)
-
+  ls_gp(lbu t0, mmc3_scanline_latch)
 +
   bnez t0,+
   ls_gp(sb t0, mmc3_scanline_counter)
-// Hit, trigger IRQ
+// Zero after counting or reloading, trigger IRQ
   ls_gp(lbu t1, mmc3_irq_enabled)
   beqz t1,+
   nop
@@ -132,6 +127,10 @@ Init:
   addi cpu_t0, -1
 
 // Default ROM header mirroring is ok for init
+
+// Address writes also clock the counter
+  lli t0, 0x1000
+  sh t0, ppu_a12_mask (r0)
 
 // Load our hooked PPU
   load_overlay_from_rom(ppu_overlay, mmc3)

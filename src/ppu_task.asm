@@ -37,6 +37,10 @@ scope FrameLoop: {
 
 // Technically there's normal access happening during the prerender line, but
 // doesn't seem important yet.
+if {defined PPU_MMC3} {
+// The first background tile of this line, after the line was low during vertical blank
+  mmc3_clock(mmc3_bg_high, mmc3_first_bg_irq_delay)
+}
   daddi cycle_balance, visible_pixels * ppu_div
   bgezal cycle_balance, Scheduler.Yield
   nop
@@ -78,21 +82,8 @@ if {defined LOG_VRAM_ADDR} {
 }
 
 if {defined PPU_MMC3} {
-// The counter ticks when we fetch the first sprite tile
-
-constant mmc3_irq_delay(4)
-
-  daddi cycle_balance, mmc3_irq_delay * ppu_div
-  bgezal cycle_balance, Scheduler.Yield
-  nop
-
-  lbu t0, ppu_mask (r0)
-  andi t0, 0b0001'1000
-  neg t0
-  bltzal t0, MMC3ScanlineCounter
-  nop
-// TODO consider different combinations of pattern tables, 8x16 sprites, 2006 clocking...
-  daddi cycle_balance, (sprite_fetch_pixels - mmc3_irq_delay) * ppu_div
+  mmc3_clock(mmc3_sprites_high, mmc3_sprite_irq_delay)
+  daddi cycle_balance, sprite_fetch_pixels * ppu_div
 } else if {defined PPU_RAMBO} {
 constant rambo_irq_delay(8)
 
@@ -487,6 +478,10 @@ sprite_fetch_done:
 // ##### Begin background
   bgezal cycle_balance, Scheduler.Yield
   nop
+
+if {defined PPU_MMC3} {
+  mmc3_clock(mmc3_bg_high, mmc3_bg_irq_delay)
+}
 
 if {defined PPU_MMC4} {
   ls_gp(lbu t0, mapper10_latch + 0)
@@ -1136,6 +1131,12 @@ if {defined DUMP_VRAM} {
 
 // post-render scanline (before NMI)
 // This includes the prefetch which would have been the end of line 239.
+if {defined PPU_MMC3} {
+  daddi cycle_balance, idle_pixels * ppu_div
+  mmc3_clock(mmc3_sprites_high, mmc3_sprite_irq_delay)
+  mmc3_clock(mmc3_bg_high, sprite_fetch_pixels + mmc3_bg_irq_delay)
+  daddi cycle_balance, -idle_pixels * ppu_div
+}
   daddi cycle_balance, (hblank_pixels + scanline_pixels + vblank_delay) * ppu_div
 
 if {defined PPU_MMC5} {

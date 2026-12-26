@@ -20,6 +20,8 @@ ppu_sp0_cycle:; dd 0      // sprite 0 may hit from this time on, -1 for never
 ppu_vblank_cycle:; dd 0   // start of the current or next vertical blank
 
 ppu_catchup_cb:; dw 0
+ppu_a12_mask:; dh 0  // 0x1000 on cartridges that watch address line 12
+align(4)
 
 ppu_scroll:;  dh 0
 
@@ -93,6 +95,35 @@ constant nmi_cancel_time(3 * ppu_div)  // reading the flag this soon after verti
 constant scanline_pixels(idle_pixels+visible_pixels+hblank_pixels)
 constant vblank_delay(1)
 
+// The MMC3 counter ticks when address line 12 rises after being low for a while. With background
+// tiles at $0000 and sprites at $1000 that is at the first sprite tile, the other way around at the
+// first background tile. It does not tick with both in the same half. Tall sprites use both.
+// Bit n of each number is for bits 3 to 5 of PPUCTRL being n.
+constant mmc3_sprites_high(0b0011'0010)
+constant mmc3_bg_high(0b1100'0100)
+constant mmc3_sprite_irq_delay(5)
+constant mmc3_bg_irq_delay(5)
+constant mmc3_first_bg_irq_delay(6)
+macro mmc3_clock(evaluate modes, evaluate delay) {
+scope {#} {
+  lbu t0, ppu_mask (r0)
+  lbu t1, ppu_ctrl (r0)
+  andi t0, 0b0001'1000
+  beqz t0, no_tick
+  srl t1, 3
+  andi t1, 0b111
+  lli t0, {modes}
+  srlv t0, t1
+  andi t0, 1
+  beqz t0, no_tick
+  nop
+  jal MMC3ScanlineCounter
+  daddi cycle_balance, {delay} * ppu_div
+  daddi cycle_balance, -{delay} * ppu_div
+no_tick:
+}
+}
+
 begin_overlay_region(ppu_overlay)
 begin_overlay(base)
 scope ppu_base {
@@ -143,6 +174,7 @@ Init:
 // Init vars
   lli ppu_vaddr, 0
   sw r0, ppu_catchup_cb (r0)
+  sh r0, ppu_a12_mask (r0)
   sh r0, ppu_scroll (r0)
   sb r0, ppu_fine_x_scroll (r0)
   sb r0, ppu_scroll_latch (r0)
@@ -384,8 +416,36 @@ WriteAddr:
   sh t0, ppu_scroll (r0)
   move t1, ppu_vaddr
   move ppu_vaddr, t0
+
+// t1: old address. For cartridges that watch address line 12
+AddressChanged:
+  lhu t2, ppu_a12_mask (r0)
+  xor t1, ppu_vaddr
+  and t2, ppu_vaddr
+  and t2, t1
+  bnez t2, a12_rises
+  nop
   jr ra
-  sh t0, ppu_scroll (r0)
+  nop
+
+a12_rises:
+// While the PPU draws, the address does not show on the bus
+  lbu t2, ppu_mask (r0)
+  ld t0, target_cycle (r0)
+  andi t2, 0b0001'1000
+  beqz t2,+
+  ld t1, ppu_vblank_cycle (r0)
+  dadd t0, cycle_balance
+  dsub t0, t1
+  la t1, vblank_lines * (scanline_pixels * ppu_div)
+  dsub t0, t1
+  bltz t0,+
+  nop
+  jr ra
+  nop
++
+  j MMC3ScanlineCounter
+  nop
 
 WriteData:
 if {defined LOG_PPU_DATA} {
@@ -429,7 +489,7 @@ if {defined LOG_PPU_DATA} {
   lw t1, ppu_map (t1)
   addi t3, t0, -0x3f00
   bltz t3, done_write_data
-  add t1, t0
+  add t3, t1, t0
 // Palette
 // TODO do palette writes also go to the underlying nametable?
 
@@ -468,8 +528,9 @@ if {defined LOG_PPU_DATA} {
   sb cpu_t0, palette_ram - gp_base (t3)
 
 done_write_data:
-  jr ra
-  sb cpu_t0, 0 (t1)
+  sb cpu_t0, 0 (t3)
+  j AddressChanged
+  move t1, t0
 
 WriteOAM:
 // In: cpu_t0
@@ -576,6 +637,13 @@ palette_read_color:
 +
   sb cpu_t1, ppu_open_bus (r0)
   sb t1, ppu_read_buffer (r0)
+  addi t1, ppu_vaddr, -1
+  lbu t0, ppu_ctrl (r0)
+  andi t0, 0b0100
+  beqz t0, AddressChanged
+  nop
+  j AddressChanged
+  addi t1, -31
 
 ReadOAM:
 // Out: cpu_t1
