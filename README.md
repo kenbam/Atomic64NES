@@ -2,7 +2,16 @@
 
 An NES emulator for the Nintendo 64, written in assembly. This fork continues [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs), who designed and wrote the emulator. It aims for higher accuracy and for more cartridge boards at full speed. [UPSTREAM.md](UPSTREAM.md) lists what comes from where.
 
-The test results are in `docs/matrix.txt`. `tools/test/matrix.py` produces them in an emulator.
+What it adds to Neon64 2.0:
+
+- Interrupts, vertical blank, sprite 0, sprite overflow, the APU frame counter and sample DMA happen at the cycle where the NES does them.
+- Colors, emphasis and grayscale can change between lines.
+- More boards: Konami VRC1 to VRC7, all modes of the MMC5, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, and many simple ones. `src/rom.asm` has the list.
+- The sound chips of the VRC6, Namco 163, MMC5 and Sunsoft 5B.
+- The reset button of the NES, in the core's menu (L + R).
+- Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
+
+`docs/matrix.txt` has the results of the public NES test ROMs, made by `tools/test/matrix.py` in an N64 emulator. Each of these programs checks one behavior of the console, often to a single cycle, and many games never depend on it. So the share that passes says how exact the emulation is. It says nothing about how many games run.
 
 # Source notes
 
@@ -56,7 +65,7 @@ The background fetch is a Duff's device-ish loop, each iteration deals with all 
 
 The CPU fetches the pattern and attribute bytes, then passes these off to the RSP. The bytes collect in 64-bit shift registers, written out uncached when full; the VR4300's write buffer can help absorb the latency of a few big uncached writes, without wasting DCache on something the CPU never reads again. When the CPU has finished 8 lines, it writes out some additional data and then updates a write cursor in RSP DMEM, letting the ucode know it can DMA in the block. This isn't a fully functional FIFO; the CPU won't start writing again until the ucode has finished the frame. The structure of this "conv" buffer is in `mem.asm`.
 
-ucode converts background tiles from separate bitplane 2bpp to interleaved 4bpp, and has a loop to shift up to 7 pixels for fine X scroll. This also copies the palette for each frame, and sets the fill color in the dlist to the true background color. There is only support for one palette per frame, currently.
+ucode converts background tiles from separate bitplane 2bpp to interleaved 4bpp, and has a loop to shift up to 7 pixels for fine X scroll. This also copies the palette for each frame, and sets the fill color in the dlist to the true background color. When a palette changes between lines, `palette.asm` keeps one record per change and `split_dlist.asm` draws the picture in parts.
 
 ucode converts sprite tiles to 8bpp and blits them into a single texture for each line in reverse index order, this handles sprite occlusion. A bit in each pixel indicates priority relative to the background, and by using half-empty palettes the RDP can render both BG and FG sprites from the same texture.
 
@@ -82,6 +91,8 @@ The CPU sends alists to the RSP through a FIFO, with read and write cursors in D
 
 There is also pull from the AI side. When the AI-not-full interrupt hits, the handler gets an abuf from the FIFO. If the FIFO is empty, the handler requests a flush, which tells the ucode to finish an abuf without waiting for an alist which covers those samples. This allows the audio to stretch if the emulation falls behind, commonly because a lot of timings are rounded down; this is preferable to the alternative where the buffer fills up and we have to figure out what samples to drop. Dropping samples isn't implemented (except for DMC), instead everything will slow down to the audio rate, though I haven't tested this in the steady state.
 
+Sound chips on the cartridge are in `extra_sound/`. The CPU calculates them, one overlay for each chip. Register writes go into a log with the number of their sample. When the RSP has finished a buffer, the interrupt handler adds the chip's part to it.
+
 In the profile bars, APU task time is grey. This usually doesn't show up much on the CPU, in part because writing to registers is charged to the 6502 CPU.
 
 ## File-by-file
@@ -89,6 +100,8 @@ In the profile bars, APU task time is grey. This usually doesn't show up much on
 - `neon64.asm`: Entry point. Builds the N64 ROM header, includes files, calls inits. Also some debugging output.
 
 - `ucode.asm`: DMEM layout, IMEM entry point, includes other ucode files. All ucode is resident simultaneously (so far).
+
+    The order of the includes is chosen for the instruction cache: 16 KB, one line for each place. Code that runs at the same time must not be 16 KB apart. A bad order costs up to 2 ms per frame, so measure with `tools/test/speed.py` after adding code to the resident part.
 
 - `mem.asm`: RDRAM Memory layout.
 
@@ -113,6 +126,10 @@ In the profile bars, APU task time is grey. This usually doesn't show up much on
     NOTE: These macros don't work properly in a scope!
 
 - `exception.asm`: VR4300 COP0 exception inits and vector. The exception vector acknowledges interrupts and passes control off to the various handlers. It handles two exceptions: TLB modifiction for write protect, and a syscall for atomic dlist scheduling (this should probably be used more widely). It displays an error message for unhandled exceptions. Includes support for debugging hangs (via the timer interrupt) and memory access (via the watch exception).
+
+- `save.asm`, `save_data.asm`, `autosave.asm`: Battery saves. `save_data.asm` describes the two copies.
+
+- `mapper_overlays.asm`, `mappers/`: One overlay for each board or family of boards. `mappers/lib/` has bank switching and counters that several share.
 
 - `overlay.asm`: A simple overlay system. Several chunks of code and bss are assembled for the same RAM region, fit to the largest. This writes out temporary `OVL_*.bin` files, later included back into the main binary, and includes an index to load them from ROM. Currently used for mappers, including a modified PPU task for MMC2, MMC3, and MMC4, mostly to avoid checking for mapper hooks in the PPU task, but it also saves cache.
 
