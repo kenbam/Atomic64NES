@@ -72,14 +72,29 @@ still_fail:
   nop
 +
   addi a0, 16
+  ls_gp(lbu t0, flags6)
+  andi t0, 0b100            // skip a trainer
+  beqz t0,+
+  nop
+  addi a0, 512
++
   ls_gp(sw a0, nes_rom_cart_addr)
 
 // Check for NES 2.0 header
   ls_gp(lbu t0, flags7)
   andi t0, 0b1100
   lli t1, 0b1000
-  bne t0, t1, after_nes2
+  beq t0, t1, nes2
+// Old tools wrote their name over the end of the header. The upper half of the mapper number is
+// not to be trusted then.
+  ls_gp(lw t1, nes_header + 12)
+  or t0, t1
+  beqz t0, after_nes2
   nop
+  j after_nes2
+  ls_gp(sb r0, flags7)
+
+nes2:
 // NES 2.0 header detected
 // TODO: submapper, CHRRAM size
 
@@ -198,7 +213,12 @@ macro consider_mapper(id) {
 +
 }
 
+  lli t2, 155               // MMC1 whose RAM can't be switched off
+  bnel t0, t2,+
   lli t2, 1
+  lli t0, 1
+  lli t2, 1
++
   bne t0, t2, not_mmc1
   nop
   ls_gp(lbu t0, prgrom_page_count)
