@@ -265,6 +265,21 @@ include "cpu_io.asm"
 include "ppu.asm"
 include "apu.asm"
 
+include "extra_sound/data.asm"
+pushvar base
+base extra_sound_base
+begin_overlay_region(extra_sound)
+begin_overlay(vrc6)
+include "extra_sound/vrc6.asm"
+begin_overlay(n163)
+include "extra_sound/n163.asm"
+begin_overlay(mmc5)
+include "extra_sound/mmc5.asm"
+begin_overlay(sunsoft5b)
+include "extra_sound/sunsoft5b.asm"
+end_overlay()
+pullvar base
+
 include "rom.asm"
 include "menu.asm"
 include "save_data.asm"

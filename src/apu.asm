@@ -62,6 +62,7 @@ Init:
   sw ra, -8(sp)
 
 // TODO memset
+  ls_gp(sw r0, extra_sound_mixer)
   ls_gp(sd r0, apu_timer)
   ls_gp(sw r0, apu_len)
   ls_gp(sw r0, apu_envelope_count)

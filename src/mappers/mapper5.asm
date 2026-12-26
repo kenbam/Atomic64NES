@@ -7,7 +7,7 @@
 //   - save with 8K (1x8K or first of 2x8K)
 // - extended attributes, fill mode
 // - multiplier
-// - no expansion sound
+// - reading $5010 and $5015 is missing
 // - no split scrolling
 
 scope Mapper5: {
@@ -109,7 +109,8 @@ finish_save_ram:
   ls_gp(sb a1, mmc5_extra_ram_bank_mask)
 
 // Map config register page
-// TODO 0x50
+  la_gp(t1, Write50)
+  sw t1, cpu_write_map + 0x50 * 4 (r0)
   la_gp(t1, Write51)
   sw t1, cpu_write_map + 0x51 * 4 (r0)
   la_gp(t1, Write52)
@@ -134,6 +135,9 @@ finish_save_ram:
   sw t0, ppu_sprite_size_cb (r0)
   jal Fill
   nop
+  load_overlay_from_rom(extra_sound, mmc5)
+  jal SoundMMC5.InitSound
+  nop
 
 // Load our hooked PPU
   load_overlay_from_rom(ppu_overlay, mmc5)
@@ -145,6 +149,14 @@ finish_save_ram:
   lw ra, -8 (sp)
   jr ra
   addi sp, -8
+
+Write50:
+  andi a0, cpu_t1, 0xff
+  sltiu t0, a0, 0x16
+  beqz t0, unimplemented
+  nop
+  j SoundMMC5.LogSound
+  move a1, cpu_t0
 
 // cpu_t0: value
 // cpu_t1: address

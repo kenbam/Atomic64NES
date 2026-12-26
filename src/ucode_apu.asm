@@ -10,6 +10,7 @@ constant tri_enabled_flag(4)
 constant noise_mode_flag(8)
 
 InitAPU:
+  sw r0, dmem_samples_filled (r0)
   lli t0, 1
   jr ra
   sh t0, dmem_noise_reg (r0)
@@ -62,8 +63,11 @@ check_alist:
   nop
 // Flushing, render the rest of the samples in the buffer anyway using
 // the current config.
-  j render_samples
+  lw t0, dmem_samples_filled (r0)
   sw r0, dmem_flush_abuf (r0)
+  add t0, a0
+  j render_samples
+  sw t0, dmem_samples_filled (r0)
 +
 
 // DMA in the new alist entry

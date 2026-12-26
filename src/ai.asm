@@ -73,6 +73,16 @@ Init:
 // is full it will be picked up on the next AI interrupt. But if the AI
 // isn't full, we need to play the next buffer now.
 PlayBufferFromSP:
+  ls_gp(lw t1, extra_sound_mixer)
+  beqz t1,+
+  nop
+  addi sp, 8
+  sw ra, -8 (sp)
+  jalr t1
+  nop
+  lw ra, -8 (sp)
+  addi sp, -8
++
   lui t0, AI_BASE
   lw t1, AI_STATUS (t0)
   bgez t1,+
@@ -168,6 +178,13 @@ exception_restore_regs_for_debug()
   lw t2, AI_STATUS (t1)
   bltz t2, end
   nop
+
+  ls_gp(lw t1, extra_sound_mixer)
+  beqz t1,+
+  nop
+  jalr t1
+  nop
++
 
 // Is anything ready to play?
   lui k0, SP_MEM_BASE

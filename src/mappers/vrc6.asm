@@ -1,5 +1,4 @@
 // Mappers 24, 26: Konami VRC6. 26 has the two lowest address lines the other way round.
-// The three sound channels are missing.
 
 scope MapperVRC6: {
 Init:
@@ -8,6 +7,9 @@ Init:
   jal InitVrcIrq
   nop
   jal InitBanks
+  nop
+  load_overlay_from_rom(extra_sound, vrc6)
+  jal SoundVRC6.InitSound
   nop
   lw ra, -8 (sp)
   jr ra
@@ -30,7 +32,25 @@ Write:
 groups:
   dw WritePRG16, Sound, Sound, WriteMode, WritePRG8, WriteCHRLow, WriteCHRHigh, WriteIrq
 
+WriteMode:
+  addi t0, a0, -3
+  bnez t0, Sound
+  nop
+  srl a0, cpu_t0, 2
+  j SetMirroring
+  andi a0, 0b11
+
+// $9000-$B002
 Sound:
+  srl t0, cpu_t1, 12
+  andi t0, 7
+  addi t0, -1
+  sll t0, 2
+  addu a0, t0
+  j SoundVRC6.LogSound
+  move a1, cpu_t0
+
+Nothing:
   jr ra
   nop
 
@@ -44,13 +64,6 @@ WritePRG8:
   j SetPRG8
   lli a0, 3
 
-WriteMode:
-  addi t0, a0, -3
-  bnez t0, Sound
-  srl a0, cpu_t0, 2
-  j SetMirroring
-  andi a0, 0b11
-
 WriteCHRHigh:
   addi a0, 4
 WriteCHRLow:
@@ -60,7 +73,7 @@ WriteCHRLow:
 WriteIrq:
   jump_table(a0, t0, irq_registers)
 irq_registers:
-  dw WriteLatch, WriteVrcIrqControl, AcknowledgeVrcIrq, Sound
+  dw WriteLatch, WriteVrcIrqControl, AcknowledgeVrcIrq, Nothing
 
 WriteLatch:
   jr ra

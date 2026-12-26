@@ -38,7 +38,8 @@ Init:
   ls_gp(lw t0, sunsoft_prgrom_vaddr)
   la_gp(t1, WriteCommand)
   la_gp(t4, WriteParameter)
-  la_gp(a0, WriteAudio)
+  la_gp(a0, WriteSoundSelect)
+  la_gp(a1, WriteSound)
   addi t0, -0x6000
   lli t2, 0
   lli t3, 0x20
@@ -53,7 +54,7 @@ Init:
   sw t1, cpu_write_map + 0x80 * 4 (t2)
   sw t4, cpu_write_map + 0xa0 * 4 (t2)
   sw a0, cpu_write_map + 0xc0 * 4 (t2)
-  sw a0, cpu_write_map + 0xe0 * 4 (t2)
+  sw a1, cpu_write_map + 0xe0 * 4 (t2)
   addi t3, -1
   bnez t3,-
   addi t2, 4
@@ -82,6 +83,10 @@ Init:
   jal SetPRGROMBank
   lli a0, 4
 
+  load_overlay_from_rom(extra_sound, sunsoft5b)
+  jal Sound5B.InitSound
+  ls_gp(sb r0, sunsoft_sound_register)
+
   ls_gp(sb r0, sunsoft_irq_control)
   ls_gp(sb r0, sunsoft_irq_count)
 
@@ -104,10 +109,14 @@ WriteParameter:
   jr t1
   nop
 
-WriteAudio:
-// unimplemented
+WriteSoundSelect:
   jr ra
-  nop
+  ls_gp(sb cpu_t0, sunsoft_sound_register)
+
+WriteSound:
+  ls_gp(lbu a0, sunsoft_sound_register)
+  j Sound5B.LogSound
+  move a1, cpu_t0
 
 CmdIRQLow:
   ls_gp(lbu t0, sunsoft_irq_control)
@@ -245,6 +254,7 @@ sunsoft_irq_count:; dh 0
 
 sunsoft_prgrom_tlb_index:; db 0
 sunsoft_command:; db 0
+sunsoft_sound_register:; db 0
 sunsoft_irq_control:; db 0
 align(4)
 end_bss()

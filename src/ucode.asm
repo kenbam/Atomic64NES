@@ -68,6 +68,8 @@ dmem_abuf_write:; dw 0
 // current byte position in the audio buffer in RDRAM
 dmem_abuf_pos:;   dw 0
 dmem_flush_abuf:;   dw 0
+// Samples that were rendered without an alist
+dmem_samples_filled:; dw 0
 
 // APU alist buffer vars
 dmem_alist_write:;  dw 0

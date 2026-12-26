@@ -49,10 +49,14 @@ Init:
   la_gp(t2, WritePRG1)
   la_gp(t3, WritePRG2)
   la_gp(t4, WritePRG3)
-  la_gp(a1, WriteRAMProtect)
+  la_gp(a1, WriteSoundAddress)
+  la v1, SoundN163.WriteData
+  la a3, SoundN163.ReadData
   la_gp(a2, WriteNTSelect)
   lli a0, (8-1) * 4
 -
+  sw v1, cpu_write_map + 0x48 * 4 (a0)
+  sw a3, cpu_read_map + 0x48 * 4 (a0)
   sw t0, cpu_write_map + 0x50 * 4 (a0)
   sw t1, cpu_write_map + 0x58 * 4 (a0)
   sw a2, cpu_write_map + 0xc0 * 4 (a0)
@@ -65,6 +69,10 @@ Init:
   sw a1, cpu_write_map + 0xf8 * 4 (a0)
   bnez a0,-
   addi a0, -4
+
+  load_overlay_from_rom(extra_sound, n163)
+  jal SoundN163.InitSound
+  ls_gp(sb r0, namco163_sound_address)
 
 // Map the fixed bank
   ls_gp(lbu a1, prgrom_page_count)
@@ -125,6 +133,12 @@ IRQCallback:
 WritePRG1:
 // cpu_t0: value
 // cpu_t1: address
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal SoundN163.WriteSwitch
+  nop
+  lw ra, -8 (sp)
+  addi sp, -8
   andi a1, cpu_t0, 0b11'1111
   j SetPRGBank // tail call
   lli a0, 0
@@ -214,9 +228,10 @@ WriteNTSelect:
   jr ra
   sw t0, ppu_map (t1)
 
-WriteRAMProtect:
+// Also protects the cartridge RAM, which is not done here
+WriteSoundAddress:
   jr ra
-  nop
+  ls_gp(sb cpu_t0, namco163_sound_address)
 
 }
 
@@ -228,5 +243,6 @@ namco163_prgrom_tlb_index:; db 0
 namco163_irq_high:; db 0
 namco163_irq_low:; db 0
 namco163_e800:; db 0
+namco163_sound_address:; db 0
 align(4)
 end_bss()
