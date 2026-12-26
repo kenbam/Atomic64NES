@@ -1,7 +1,9 @@
 arch n64.cpu
 endian msb
 
+if !{defined LAB} {
 define PROFILE_BARS()
+}
 //define PROFILE_RDP()
 
 include "lib/mips.inc"
@@ -51,6 +53,10 @@ Entrypoint:
   gp_init()
 
   la sp, call_stack
+
+if {defined LAB} {
+  ls_gp(sw r0, lab_block)
+}
 
   jal InitExceptions
   nop
@@ -133,6 +139,11 @@ Entrypoint:
 
   jal ResetCPU
   nop
+
+if {defined LAB} {
+  jal StartLab
+  nop
+}
 
   jal Scheduler.Run
   mtc0 r0, Count
@@ -255,6 +266,27 @@ include "rom.asm"
 include "menu.asm"
 include "save.asm"
 include "lib/debug_print.asm"
+
+if {defined LAB} {
+include "lab_data.asm"
+pushvar base
+base 0x8008'0000
+begin_overlay_region(lab_overlay)
+begin_overlay(lab)
+include "lab.asm"
+end_overlay()
+pullvar base
+
+StartLab:
+  addi sp, 8
+  sw ra, -8 (sp)
+  load_overlay_from_rom(lab_overlay, lab)
+  jal Lab.Init
+  nop
+  lw ra, -8 (sp)
+  jr ra
+  addi sp, -8
+}
 
 emit_overlay_index()
 

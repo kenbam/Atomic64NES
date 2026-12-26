@@ -113,6 +113,28 @@ VI_Interrupt:
   lui t0, 0xa000
   or t2, t0
   ls_gp(sw t2, active_framebuffer)
+if {defined LAB} {
+  ls_gp(lw t2, lab_block)
+  beqz t2, lab_not_ready
+  nop
+  lw t0, LAB_OFFSET_SHOWN (t2)
+  sw t0, LAB_OFFSET_VALUE0 (t2)
+  addi t1, t0, 1
+  sw t1, LAB_OFFSET_SHOWN (t2)
+  la t1, lab_picture_ring
+  add t1, t2
+  sw t0, LAB_OFFSET_VALUE0 (t2)
+  andi t0, lab_picture_ring_size - 1
+  sll t0, 3
+  add t1, t0
+  mfc0 t0, Count
+  sw t0, 0 (t1)
+  lw t0, LAB_OFFSET_VALUE0 (t2)
+  sw t0, 4 (t1)
+  lli t0, LAB_EVENT_SHOWN
+  sw t0, LAB_OFFSET_EVENT (t2)
+lab_not_ready:
+}
 
   ls_gp(ld t1, exception_regs + t1*8)
   ls_gp(ld t2, exception_regs + t2*8)
@@ -197,6 +219,27 @@ scope DP_Interrupt: {
   ls_gp(lw k0, active_framebuffer)
   ls_gp(sw r0, active_framebuffer)
   ls_gp(sw k0, finished_framebuffer)
+if {defined LAB_CHECKING} {
+// k0: uncached framebuffer
+  ls_gp(lw t1, lab_block)
+  beqz t1, lab_no_picture
+  nop
+  addi k0, 16 * 2
+  sll t2, k0, 3
+  srl t2, 3
+  lui k0, 0x8000
+  or t2, k0
+  sw t2, LAB_OFFSET_VALUE1 (t1)
+  lli t2, width * 2
+  sw t2, LAB_OFFSET_VALUE2 (t1)
+  ls_gp(lw t2, lab_pictures)
+  sw t2, LAB_OFFSET_VALUE0 (t1)
+  addi t2, 1
+  ls_gp(sw t2, lab_pictures)
+  lli t2, LAB_EVENT_PICTURE
+  sw t2, LAB_OFFSET_EVENT (t1)
+lab_no_picture:
+}
 +
 
 // Mark it free

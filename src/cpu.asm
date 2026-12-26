@@ -1874,6 +1874,10 @@ if {is_brk} == 1 {
   nop
 
 if {vector} == 0xfffa {
+if {defined LAB} {
+  lli t1, 1
+  ls_gp(sb t1, lab_nmi)
+}
   j FetchVector
   lli t1, {vector}
 } else {
@@ -1895,6 +1899,10 @@ FetchIRQVector:
   bgez t2, FetchVector
   nop
   sb r0, nmi_pending (r0)
+if {defined LAB} {
+  lli t1, 1
+  ls_gp(sb t1, lab_nmi)
+}
   lli t1, 0xfffa
 
 // Cycle 6, 7: Fetch PC from vector
@@ -1909,6 +1917,15 @@ FetchVector:
   daddi cycle_balance, cpu_div * 2
   bgezal cycle_balance, Scheduler.YieldFromCPU
   nop
+
+if {defined LAB} {
+  ls_gp(lbu t0, lab_nmi)
+  beqz t0,+
+  nop
+  jal Lab.Vblank
+  nop
++
+}
 
 // The first instruction of the handler always runs
   lbu cpu_t0, 0 (cpu_mpc)

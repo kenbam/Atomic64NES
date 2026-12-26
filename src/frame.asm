@@ -33,7 +33,7 @@ StartFrame:
   ls_gp(sw t0, last_frame_ppu_cycles)
   lwu t1, frame_cycles + apu_frame_task*4 (r0)
   lwu t2, frame_cycles + apu_dmc_task*4 (r0)
-  add t1, t2
+  addu t1, t2
   lw t2, frame_scheduler_cycles (r0)
   ls_gp(sw t1, last_frame_apu_cycles)
   ls_gp(lw t1, frame_vblank_wait_cycles)
@@ -102,6 +102,11 @@ FinishFrame:
   ls_gp(lwu t1, frame_vblank_wait_cycles)
   subu t0, t1
   ls_gp(sw t0, frame_vblank_wait_cycles)
+if {defined LAB} {
+  ls_gp(lw t1, lab_waited)
+  addu t1, t0
+  ls_gp(sw t1, lab_waited)
+}
 
 macro start_dp_render(idx) {
 evaluate other_idx({idx}^1)

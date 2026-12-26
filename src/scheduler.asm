@@ -1,5 +1,16 @@
 //define LOG_SCHEDULER()
 
+// Ticks of the CPU clock since the last use, for the profile bars. Clears the clock, so the hang
+// trap never fires while tasks switch. In lab builds the clock runs on.
+macro read_ticks(evaluate reg) {
+if {defined LAB} {
+  mfc0 {reg}, Count
+} else {
+  mfc0 {reg}, Count
+  mtc0 r0, Count
+}
+}
+
 // Lower index conceptually runs first on the same cycle (lower idx is higher priority)
 constant cpu_inst_task(0)
 constant ppu_task(1)
@@ -168,8 +179,7 @@ if {defined LOG_SCHEDULER} {
 }
 
   lw temp1, frame_scheduler_cycles (r0)
-  mfc0 earliest0, Count
-  mtc0 r0, Count
+  read_ticks(earliest0)
   addu temp1, earliest0
   jr temp0
   sw temp1, frame_scheduler_cycles (r0)
@@ -188,8 +198,7 @@ YieldFromCPU:
 Yield:
 // Reschedule ra as callback for a continuing task
   ld t0, target_cycle  (r0)
-  mfc0 t1, Count
-  mtc0 r0, Count
+  read_ticks(t1)
   lbu t2, running_task (r0)
   move a1, ra
   sll t2, 2
@@ -247,9 +256,8 @@ FinishTask:
   lbu t2, running_task (r0)
   sll t3, t2, 2
   sll t0, t2, 3
-  mfc0 t2, Count
+  read_ticks(t2)
   lwu t4, frame_cycles (t3)
-  mtc0 r0, Count
 
   daddi t1, r0, -1
   sd t1, task_times (t0)
@@ -273,9 +281,8 @@ FinishIntCBTask:
 // All we need to do is account for the time spent.
   lbu t2, running_task (r0)
   sll t3, t2, 2
-  mfc0 t2, Count
+  read_ticks(t2)
   lwu t4, frame_cycles (t3)
-  mtc0 r0, Count
 
   addu t4, t2
   sw t4, frame_cycles (t3)

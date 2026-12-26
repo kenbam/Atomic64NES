@@ -1152,6 +1152,11 @@ if {defined PPU_MMC5} {
   bgezal cycle_balance, Scheduler.Yield
   nop
 
+if {defined LAB} {
+  jal Lab.FrameEnd
+  nop
+}
+
   lbu t2, ppu_open_bus_frames (r0)
   addi t2, -1
   bgtz t2,+

@@ -153,6 +153,14 @@ if 1 == 1 {
 
   andi t0, cpu_t1, 0xffff^(0x401f)
   bnez t0, io_write_done_no_load_ra
+if {defined LAB} {
+  andi t0, cpu_t1, 0x1f
+  subi t1, t0, 0x18
+  bgez t1,+
+  add t0, gp
+  sb cpu_t0, lab_audio_regs - gp_base (t0)
++
+}
   andi t0, cpu_t1, 0x1f
   sll t0, 2
   add t0, gp
@@ -251,9 +259,20 @@ io_write_label(0x4015)
 
 io_write_label(0x4016)
   andi t0, cpu_t0, 1
+  ls_gp(lbu t1, joy_strobe)
   ls_gp(sb t0, joy_strobe)
+if {defined LAB} {
+  bnez t0,+
+  nop
+  beqz t1, io_write_done
+  nop
+  jal Lab.Poll
+  la_gp(ra, io_write_done)
++
+} else {
   beqz t0, io_write_done
   nop
+}
 
   ls_gp(lbu t0, joy_present + 0)
   ls_gp(lbu a0, joy + 0*4+0)

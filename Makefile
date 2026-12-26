@@ -11,13 +11,25 @@ NTSC_BIN=MODE_NTSC.bin
 PAL_BIN=MODE_PAL.bin
 NTSC_BASS_CMD=$(BASS) neon64.asm -d 'NTSC_NES=1' $(ERR_EMBED) -d "OUTPUT_FILE=$(NTSC_BIN)"
 PAL_BASS_CMD=$(BASS) neon64.asm -d 'PAL_NES=1' -d "OUTPUT_FILE=$(PAL_BIN)"
+# Lab builds, see docs/lab.md: make LAB=timed or make LAB=checking
+ifdef LAB
+LAB_DEFINES=-d 'LAB=1'
+ifeq ($(LAB),checking)
+LAB_DEFINES+= -d 'LAB_CHECKING=1'
+endif
+endif
+# 20 bytes of the commit, then a word that is 1 for uncommitted changes
+LAB_COMMIT?=$(shell git rev-parse HEAD)$(if $(shell git status --porcelain),00000001,00000000)
 LOADER_BASS_CMD=$(BASS) src/loader.asm -d 'NTSC_BIN=$(NTSC_BIN)' -d 'PAL_BIN=$(PAL_BIN)' -o neon64bu.rom
 
 loader: $(TOOLS)
+ifdef LAB
+	printf '%s' $(LAB_COMMIT) | xxd -r -p > src/lab_commit.bin
+endif
 	rm -f src/OVL_*.bin
-	cd src ; $(NTSC_BASS_CMD) -sym ntsc.sym
+	cd src ; $(NTSC_BASS_CMD) $(LAB_DEFINES) -sym ntsc.sym
 	rm -f src/OVL_*.bin
-	cd src ; $(PAL_BASS_CMD) -sym pal.sym
+	cd src ; $(PAL_BASS_CMD) $(LAB_DEFINES) -sym pal.sym
 	rm -f src/OVL_*.bin
 	./src/$(LOADER_BASS_CMD)
 	$(CHKSUM64) neon64bu.rom
@@ -31,7 +43,7 @@ pkg: loader
 	zip --junk-paths neon64v2XXXX.zip pkg/README.txt LICENSE.txt neon64bu.rom
 
 clean:
-	rm -f src/$(NTSC_BIN) src/$(PAL_BIN) src/*.sym src/OVL_*.bin neon64v2XXXX.zip
+	rm -f src/$(NTSC_BIN) src/$(PAL_BIN) src/*.sym src/OVL_*.bin src/lab_commit.bin neon64v2XXXX.zip
 
 tools/chksum64: tools/chksum64.c
 

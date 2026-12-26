@@ -72,6 +72,12 @@ if {defined PAL_NES} {
   darken(2, a1, a3)
 }
   darken(4, a1, a2)
+if {defined LAB_CHECKING} {
+// The lab compares numbers of colors, see docs/state-map.md
+  sll a1, t1, 7
+  sll a2, a0, 1
+  or a1, a2
+} else {
   sll a1, 11
   sll a2, 6
   sll a3, 1

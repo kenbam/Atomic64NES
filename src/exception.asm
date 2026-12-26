@@ -5,7 +5,9 @@ constant TIMER_INT(7)
 constant QUEUE_DLIST_SYSCALL(0x10)
 
 //define TRAP_WRITE(APU.There)
-define TRAP_HANG(100'000'000)
+if !{defined LAB} {
+global define TRAP_HANG(100'000'000)  // the lab needs Count for itself
+}
 
 InitExceptions:
 // Disable interrupts
