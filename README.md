@@ -1,4 +1,10 @@
-# Neon64 2.0 source notes
+# Neon64, accuracy branch
+
+An NES emulator for the Nintendo 64, written in assembly. This fork continues [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs), who designed and wrote the emulator. It aims for higher accuracy and for more cartridge boards at full speed. [UPSTREAM.md](UPSTREAM.md) lists what comes from where.
+
+The test results are in `docs/matrix.txt`. `tools/test/matrix.py` produces them in an emulator.
+
+# Source notes
 
 ## Running
 
