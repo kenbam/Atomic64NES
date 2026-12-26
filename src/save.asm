@@ -18,82 +18,124 @@ scope LoadExtraRAMFromSRAM: {
   jal PI.SetSRAMTiming
   nop
 
-// Was writing the first copy interrupted?
   la a0, second_save_state_cart_addr
   la a1, second_save_hash
   cache data_hit_invalidate, 0 (a1)
+  cache data_hit_invalidate, 16 (a1)
   jal PI.ReadSync
-  lli a2, 16
-  ls_gp(ld t0, second_save_state)
-  lli t1, second_save_in_use >> 16
-  dsll t1, 16
-  ori t1, second_save_in_use & 0xffff
-  bne t0, t1, first_copy
+  lli a2, second_save_state_size
+
+// The first copy is good when header and footer are there
+  la a0, sram_save_header_cart_addr
+  jal read_mark
+  lli a2, sram_save_header_size
+  ls_gp(ld t0, sram_save_header)
+  bne t0, t1, no_first_copy
+  la a0, sram_save_footer_cart_addr
+  jal read_mark
+  lli a2, sram_save_footer_size
+  ls_gp(ld t0, sram_save_footer)
+  bne t0, t1, no_first_copy
+  la a0, sram_save_data_cart_addr
+  jal read_copy
   nop
 
-  ls_gp(lw t0, save_ram_8k_addr)
-  lli t1, nes_extra_ram_size/DCACHE_LINE
--
-  cache data_hit_invalidate, 0 (t0)
-  addi t1, -1
-  bnez t1,-
-  addi t0, DCACHE_LINE
-  la a0, second_save_cart_addr
-  ls_gp(lw a1, save_ram_8k_addr)
-  jal PI.ReadSync
-  lli a2, nes_extra_ram_size
-  ls_gp(lw a0, save_ram_8k_addr)
-  save_hash(nes_extra_ram_size)
+// Was the core switched off before the first copy had the last save?
+  jal is_second_in_use
+  nop
+  beqz t0, first_loaded
+  ls_gp(ld t0, first_save_hash)
+  beq t0, v1, try_second
   ls_gp(ld t0, second_save_hash)
-  bne t0, v1, first_copy
+  beq t0, v1, try_second
+  nop
+// An earlier version of the core has saved since then. That save is newer.
+first_loaded:
+  j end
+  ls_gp(sd v1, first_save_hash)
+
+no_first_copy:
+  jal is_second_in_use
+  nop
+  bnez t0, read_second_copy
+  lli t1, 0
+  j end
+  ls_gp(sd r0, first_save_hash)
+
+try_second:
+  lli t1, 1
+read_second_copy:
+  ls_gp(sb t1, save_first_good)
+  la a0, second_save_cart_addr
+  jal read_copy
+  nop
+  ls_gp(ld t0, second_save_hash)
+  bne t0, v1, second_bad
   lli t0, 1
   j end
   ls_gp(sb t0, save_recovered)
 
-first_copy:
-// Read header
-  la a0, sram_save_header_cart_addr
-  la a1, nes_extra_ram_save_verify
-  cache data_hit_invalidate, 0 (a1)
-  jal PI.ReadSync
-  lli a2, sram_save_header_size
-
-// Check header
-  ls_gp(ld t0, sram_save_header)
-  la t3, nes_extra_ram_save_verify
-  ld t1, 0 (t3)
-  bne t0, t1, end
+second_bad:
+  ls_gp(lbu t0, save_first_good)
+  beqz t0, clear_ram
+  la a0, sram_save_data_cart_addr
+  jal read_copy
   nop
+  j end
+  ls_gp(sd v1, first_save_hash)
 
-// Read footer
-  la a0, sram_save_footer_cart_addr
-  la a1, nes_extra_ram_save_verify
-  cache data_hit_invalidate, 0 (a1)
-  jal PI.ReadSync
-  lli a2, sram_save_footer_size
-
-// Check footer
-  ls_gp(ld t0, sram_save_footer)
-  la t3, nes_extra_ram_save_verify
-  ld t1, 0 (t3)
-  bne t0, t1, end
-  nop
-
-// Read save data
+clear_ram:
   ls_gp(lw t0, save_ram_8k_addr)
+  lli t1, nes_extra_ram_size / 8
+-
+  sd r0, 0 (t0)
+  addi t1, -1
+  bnez t1,-
+  addi t0, 8
+  ls_gp(sd r0, first_save_hash)
+
+end:
+  lw ra, -8 (sp)
+  jr ra
+  addi sp, -8
+
+// Returns the 8 bytes at a0 in t1
+read_mark:
+  addi sp, 8
+  sw ra, -8 (sp)
+  la a1, nes_extra_ram_save_verify
+  jal PI.ReadSync
+  cache data_hit_invalidate, 0 (a1)
+  la t3, nes_extra_ram_save_verify
+  ld t1, 0 (t3)
+  lw ra, -8 (sp)
+  jr ra
+  addi sp, -8
+
+// Returns not 0 in t0 if the first copy may be incomplete
+is_second_in_use:
+  ls_gp(ld t0, second_save_state)
+  la t1, second_save_in_use
+  xor t0, t1
+  jr ra
+  sltiu t0, 1
+
+// Reads the copy at a0 and returns its hash in v1
+read_copy:
+  addi sp, 8
+  sw ra, -8 (sp)
+  ls_gp(lw a1, save_ram_8k_addr)
+  move t0, a1
   lli t1, nes_extra_ram_size/DCACHE_LINE
 -
   cache data_hit_invalidate, 0 (t0)
   addi t1, -1
   bnez t1,-
   addi t0, DCACHE_LINE
-
-  la a0, sram_save_data_cart_addr
-  ls_gp(lw a1, save_ram_8k_addr)
   jal PI.ReadSync
   lli a2, nes_extra_ram_size
-
-end:
+  ls_gp(lw a0, save_ram_8k_addr)
+  save_hash(nes_extra_ram_size)
   lw ra, -8 (sp)
   jr ra
   addi sp, -8
@@ -150,6 +192,7 @@ start:
   ls_gp(sd t0, second_save_state)
   la t0, second_save_hash
   cache data_hit_write_back, 0 (t0)
+  cache data_hit_write_back, 16 (t0)
 
   jal PI.SetSRAMTiming
   nop
@@ -158,7 +201,7 @@ start:
   addi sp, -8
 
   ls_gp(lbu t0, save_recovered)
-  bnez t0, write_header     // the second copy is the only good one
+  bnez t0, remove_header    // the second copy is the only good one
   ls_gp(sb r0, save_recovered)
 
 // Write the second copy
@@ -173,7 +216,7 @@ start:
 write_state:
   la a0, second_save_state_cart_addr
   la a1, second_save_hash
-  lli a2, 16
+  lli a2, second_save_state_size
 // Tail call
   la a3, read_second
   j PI.WriteAsync
@@ -195,7 +238,7 @@ check_second:
   bnez v1, failed
   addi sp, -8
 
-  la t0, write_header
+  la t0, remove_header
   ls_gp(sw t0, save_next_step)
   lli t0, save_step_pause
   ls_gp(sb t0, save_step_wait)
@@ -207,49 +250,32 @@ check_second:
   jr ra
   nop
 
-write_header:
+// Without a header the first copy doesn't count while it is incomplete. Should this fail, the next
+// save must leave the second copy alone until the first one is good.
+remove_header:
+  lli t0, 1
+  ls_gp(sb t0, save_recovered)
   la a0, sram_save_header_cart_addr
-  la_gp(a1, sram_save_header)
+  la a1, no_header
   lli a2, sram_save_header_size
+// Tail call
+  la a3, write_data
+  j PI.WriteAsync
+  nop
+
+write_data:
+  la a0, sram_save_data_cart_addr
+  la a1, nes_extra_ram_save_copy
+  lli a2, nes_extra_ram_size
 // Tail call
   la a3, write_footer
   j PI.WriteAsync
   nop
 
 write_footer:
-// Write footer
   la a0, sram_save_footer_cart_addr
   la_gp(a1, sram_save_footer)
   lli a2, sram_save_footer_size
-// Tail call
-  la a3, read_header
-  j PI.WriteAsync
-  nop
-
-read_header:
-// Read back header
-  la a0, sram_save_header_cart_addr
-  la a1, nes_extra_ram_save_verify
-  cache data_hit_invalidate, 0 (a1)
-  lli a2, sram_save_header_size
-// Tail call
-  la a3, write_data
-  j PI.ReadAsync
-  nop
-
-write_data:
-// Check header
-  ls_gp(ld t0, sram_save_header)
-  la t3, nes_extra_ram_save_verify
-  ld t1, 0 (t3)
-// Tail call
-  bne t0, t1, failed
-  nop
-
-// Write save data
-  la a0, sram_save_data_cart_addr
-  la a1, nes_extra_ram_save_copy
-  lli a2, nes_extra_ram_size
 // Tail call
   la a3, read_data
   j PI.WriteAsync
@@ -319,25 +345,55 @@ check_footer:
   bne t0, t1, failed
   nop
 
-  la t0, clear_state
+  la t0, write_header
   ls_gp(sw t0, save_next_step)
   lli t0, save_step_pause
   jr ra
   ls_gp(sb t0, save_step_wait)
 
+write_header:
+  la a0, sram_save_header_cart_addr
+  la_gp(a1, sram_save_header)
+  lli a2, sram_save_header_size
+// Tail call
+  la a3, read_header
+  j PI.WriteAsync
+  nop
+
+read_header:
+  la a0, sram_save_header_cart_addr
+  la a1, nes_extra_ram_save_verify
+  cache data_hit_invalidate, 0 (a1)
+  lli a2, sram_save_header_size
+// Tail call
+  la a3, clear_state
+  j PI.ReadAsync
+  nop
+
 // The second copy is not needed any more
 clear_state:
+  ls_gp(ld t0, sram_save_header)
+  la t3, nes_extra_ram_save_verify
+  ld t1, 0 (t3)
+// Tail call
+  bne t0, t1, failed
+  nop
+
   ls_gp(sd r0, second_save_state)
+  ls_gp(ld t0, second_save_hash)
+  ls_gp(sd t0, first_save_hash)
   la a1, second_save_hash
   cache data_hit_write_back, 0 (a1)
+  cache data_hit_write_back, 16 (a1)
   la a0, second_save_state_cart_addr
-  lli a2, 16
+  lli a2, second_save_state_size
 // Tail call
   la a3, finished
   j PI.WriteAsync
   nop
 
 finished:
+  ls_gp(sb r0, save_recovered)
   ls_gp(sb r0, save_busy)
   ls_gp(sb r0, save_failed)
   ls_gp(lbu t0, save_again)
@@ -357,6 +413,11 @@ failed:
   jr ra
   nop
 }
+
+align_dcache()
+no_header:
+  dd 0
+align_dcache()
 
 ShowSaveSuccess:
   addi sp, 8
