@@ -253,18 +253,58 @@ include "ai.asm"
 include "rsp.asm"
 include "si.asm"
 include "pi.asm"
+
+// The instruction cache has 16 KB and holds one line for each place in them. The code that runs all
+// the time comes first. What comes 16 KB after it must be code that rarely runs at the same time:
+// the PPU registers share their places with the code for the end of a frame.
 include "scheduler.asm"
 include "intcb.asm"
 include "frame.asm"
-
 include "timing.asm"
 include "interrupts.asm"
+include "ppu_data.asm"
 include "cpu.asm"
 include "cpu_ppu.asm"
 include "cpu_io.asm"
-include "ppu.asm"
-include "apu.asm"
+include "ppu_overlays.asm"
 
+// Runs rarely, or is data
+include "menu.asm"
+include "save_data.asm"
+include "lib/debug_print.asm"
+startup_message:
+  db "Welcome to Neon64!\n",0
+
+checksum_message:
+  db "\nSums ",0
+
+copyright_message:
+  db "\n\n"
+  db "Copyright 2020-2024 \n"
+  db "Adam Gashlin (hcs)  \n"
+  db "\n",0
+license_message:
+  fill 32, ' '
+  db "Permission to use, copy, modify, and/or distribute this software for any "
+  db "purpose with or without fee is hereby granted, provided that the above "
+  db "copyright notice and this permission notice appear in all copies."
+  fill 16, ' '
+  db "THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES "
+  db "WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF "
+  db "MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR "
+  db "ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES "
+  db "WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN "
+  db "ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF "
+  db "OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE."
+license_message_end:
+  fill 30, ' '
+  db 0
+
+align(4)
+
+include "ppu.asm"
+include "ucode.asm"
+include "apu.asm"
 include "extra_sound/data.asm"
 pushvar base
 base extra_sound_base
@@ -280,10 +320,8 @@ include "extra_sound/sunsoft5b.asm"
 end_overlay()
 pullvar base
 
+include "mapper_overlays.asm"
 include "rom.asm"
-include "menu.asm"
-include "save_data.asm"
-include "lib/debug_print.asm"
 
 // Code that runs rarely, loaded once
 pushvar base
@@ -337,7 +375,6 @@ align_icache()
 
 print 0x8000'0000+16*0x400 - pc(), " bytes left in ICache\n"
 
-include "ucode.asm"
 include "dlist.asm"
 include "split_dlist.asm"
 
@@ -346,34 +383,6 @@ font:
 insert "lib/font.bin"
 rdpfont:
 insert "lib/rdpfont.bin"
-
-startup_message:
-  db "Welcome to Neon64!\n",0
-
-checksum_message:
-  db "\nSums ",0
-
-copyright_message:
-  db "\n\n"
-  db "Copyright 2020-2024 \n"
-  db "Adam Gashlin (hcs)  \n"
-  db "\n",0
-license_message:
-  fill 32, ' '
-  db "Permission to use, copy, modify, and/or distribute this software for any "
-  db "purpose with or without fee is hereby granted, provided that the above "
-  db "copyright notice and this permission notice appear in all copies."
-  fill 16, ' '
-  db "THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES "
-  db "WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF "
-  db "MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR "
-  db "ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES "
-  db "WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN "
-  db "ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF "
-  db "OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE."
-license_message_end:
-  fill 30, ' '
-  db 0
 
 align(4)
 
