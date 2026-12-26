@@ -894,10 +894,12 @@ MMC5_Extended_Fetch:
 // s8: vaddr
 
 // a2: pattern table base
-// TODO upper bits from 0x5130? may not be needed for any game
   ls_gp(lw a2, chrrom_start)
   srl t0, s8, 12
   add a2, t0 // fine y
+  ls_gp(lbu t4, mmc5_chr_high)
+  sll t4, 6 + 12
+  ls_gp(lw v1, chrrom_mask)
 
 MMC5_Reload_Name_Table:
 // a0: name table address
@@ -930,6 +932,8 @@ MMC5_fetch_loop:
 // Set bank from extended atribute
   andi t1, a3, 0b0011'1111
   sll t1, 12 // 4K
+  or t1, t4
+  and t1, v1
   add t1, t3
 
   dsll t2, ppu_t0, 16

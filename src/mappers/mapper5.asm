@@ -2,14 +2,10 @@
 
 //define LOG_MMC5()
 
-constant mmc5_mode_3_chrrom_page_shift(10) // 1K
-
 // A basic implementation:
-// - PRG mode 2 and 3
-// - up to 64K PRG RAM
+// - all PRG and CHR modes, up to 64K PRG RAM
 //   - save with 8K (1x8K or first of 2x8K)
-// - CHR mode 1 and 3
-// - extended attributes
+// - extended attributes, fill mode
 // - multiplier
 // - no expansion sound
 // - no split scrolling
@@ -20,12 +16,20 @@ Init:
   sw ra, -8 (sp)
 
 // Init vars
-  ls_gp(sd r0, mmc5_chr_5120_7)
-  ls_gp(sw r0, mmc5_prg_5113_6)
+  ls_gp(sd r0, mmc5_chr_a + 0)
+  ls_gp(sd r0, mmc5_chr_a + 8)
+  ls_gp(sd r0, mmc5_chr_b)
+  ls_gp(sd r0, mmc5_prg)
+  ls_gp(sb r0, mmc5_chr_high)
+  ls_gp(sb r0, mmc5_last_set)
+  ls_gp(sb r0, mmc5_fill_tile)
+  ls_gp(sb r0, mmc5_fill_color)
   lli t0, -1
-  ls_gp(sb t0, mmc5_chr_5101_mode)
-  ls_gp(sb t0, mmc5_prg_5117)
+  ls_gp(sb t0, mmc5_prg + 4)
   ls_gp(sh t0, mmc5_mult1)
+  lli t0, 3
+  ls_gp(sb t0, mmc5_prg_mode)
+  ls_gp(sb t0, mmc5_chr_mode)
   ls_gp(sb r0, mmc5_irq_enabled)
   ls_gp(sb r0, mmc5_in_frame)
   ls_gp(sb r0, mmc5_extended_ram_mode)
@@ -56,12 +60,7 @@ Init:
   jal TLB.AllocateVaddr
   lli a0, 0x2000
 
-// Map PRG (WRAM, PRG-ROM)
-// TODO: This allows writes to ROM because RAM can be mapped
-// into 0x6000-0xe000, probably need to block that.
-// Could be done by using a junk write-only page in the
-// write mapping, at the cost of doubling the number of TLB
-// pages.
+// Map PRG (WRAM, PRG-ROM). SetPRG changes the writes when ROM is mapped.
   ls_gp(lw t0, mmc5_prgrom_vaddr)
   addi t0, -0x6000
   lli t2, 0
@@ -111,7 +110,7 @@ finish_save_ram:
 
 // Map config register page
 // TODO 0x50
-  la_gp(t1, Write51Mode3)
+  la_gp(t1, Write51)
   sw t1, cpu_write_map + 0x51 * 4 (r0)
   la_gp(t1, Write52)
   sw t1, cpu_write_map + 0x52 * 4 (r0)
@@ -127,25 +126,14 @@ finish_save_ram:
   bnez t1,-
   addi t1, -4
 
-// Initial PRG setup
-  jal PRG_Mode23_E
-  lli cpu_t0, 0xff
-
-// Note: Default CPU setup maps nes_extra_ram to 0x6000, with a fixed TLB index.
-// We have a different vaddr and index but it ought to still work even when we
-// remap since it's the same underlying physical page.
-
-// Initial BG CHR setup
-  ls_gp(lw t0, chrrom_start)
-  ls_gp(sw t0, mmc5_pattern_map + 0*4)
-  ls_gp(sw t0, mmc5_pattern_map + 1*4)
-  ls_gp(sw t0, mmc5_pattern_map + 2*4)
-  ls_gp(sw t0, mmc5_pattern_map + 3*4)
-  addi t0, -0x1000
-  ls_gp(sw t0, mmc5_pattern_map + 4*4)
-  ls_gp(sw t0, mmc5_pattern_map + 5*4)
-  ls_gp(sw t0, mmc5_pattern_map + 6*4)
-  ls_gp(sw t0, mmc5_pattern_map + 7*4)
+  jal RemapPRG
+  nop
+  jal RemapCHR
+  nop
+  la_gp(t0, RemapCHR)
+  sw t0, ppu_sprite_size_cb (r0)
+  jal Fill
+  nop
 
 // Load our hooked PPU
   load_overlay_from_rom(ppu_overlay, mmc5)
@@ -158,46 +146,9 @@ finish_save_ram:
   jr ra
   addi sp, -8
 
-Write51Mode2:
-if {defined LOG_MMC5} {
-  addi sp, 8
-  sw ra, -8(sp)
-
-  jal PrintStr0
-  la_gp(a0, mmc5_msg)
-
-  move a0, cpu_t0
-  jal PrintHex
-  lli a1, 2
-
-  jal PrintStr0
-  la_gp(a0, mmc5_arrow_msg)
-
-  move a0, cpu_t1
-  jal PrintHex
-  lli a1, 4
-
-  jal NewlineAndFlushDebug
-  nop
-
-  lw ra, -8(sp)
-  addi sp, -8
-}
-  lli t1, 0x5113
-  beq cpu_t1, t1, PRG_Mode23_6
-  lli t1, 0x5115
-  beq cpu_t1, t1, PRG_Mode2_8_A
-  lli t1, 0x5116
-  beq cpu_t1, t1, PRG_Mode23_C
-  lli t1, 0x5117
-  beq cpu_t1, t1, PRG_Mode23_E
-  nop
-  j Write51Common // tail call
-  nop
-
-Write51Mode3:
 // cpu_t0: value
 // cpu_t1: address
+Write51:
 if {defined LOG_MMC5} {
   addi sp, 8
   sw ra, -8(sp)
@@ -222,131 +173,284 @@ if {defined LOG_MMC5} {
   lw ra, -8(sp)
   addi sp, -8
 }
-  lli t1, 0x5113
-  beq cpu_t1, t1, PRG_Mode23_6
-  lli t1, 0x5114
-  beq cpu_t1, t1, PRG_Mode3_8
-  lli t1, 0x5115
-  beq cpu_t1, t1, PRG_Mode3_A
-  lli t1, 0x5116
-  beq cpu_t1, t1, PRG_Mode23_C
-  lli t1, 0x5117
-  beq cpu_t1, t1, PRG_Mode23_E
-  nop
-
-Write51Common:
-  lli t1, 0x5100
-  beq cpu_t1, t1, PRG_Mode
+  addi a0, cpu_t1, -0x5113
+  sltiu t0, a0, 5
+  bnez t0, WritePRG
+  addi t0, cpu_t1, -0x5100
+  beqz t0, WritePRGMode
   nop
 
 // The rest of these registers affect rendering, catchup the PPU
   lw t1, ppu_catchup_cb (r0)
-  // delay slot?
   beqz t1,+
-  nop // delay slot?
+  nop
   sw ra, cpu_rw_handler_ra (r0)
   jalr t1
   nop
   lw ra, cpu_rw_handler_ra (r0)
 +
+  addi a0, cpu_t1, -0x5120
+  bltz a0, not_chr_bank
+  addi t0, a0, -12
+  bltz t0, WriteCHR
+  addi t0, a0, -0x10
+  bnez t0, unimplemented
+  nop
+  andi t0, cpu_t0, 0b11
+  jr ra
+  ls_gp(sb t0, mmc5_chr_high)
 
-  ls_gp(lbu t1, mmc5_chr_5101_mode)
-  subi a0, cpu_t1, 0x5120
-  bnez t1, chr_mode_3
-  lli a1, 0
-  bltz a0, not_chr_bank
-  lli t1, 0x5123
-  beq cpu_t1, t1, CHR_Sprite_Mode1_Bank
-  lli t1, 0x5127
-  lli a1, 0x1000
-  beq cpu_t1, t1, CHR_Sprite_Mode1_Bank
-  lli t1, 0x512b
-  beq cpu_t1, t1, CHR_BG_Mode1_Bank
-  nop
-  j not_chr_bank
-  nop
-chr_mode_3:
-  bltz a0, not_chr_bank
-  subi t1, cpu_t1, 0x5128
-  bltz t1, CHR_Sprite_Mode3_Bank
-  subi t1, cpu_t1, 0x512c
-  bltz t1, CHR_BG_Mode3_Bank
 not_chr_bank:
-  lli t1, 0x5105
-  beq cpu_t1, t1, Nametable
-  lli t1, 0x5101
-  beq cpu_t1, t1, CHR_Mode
-  lli t1, 0x5104
-  bne cpu_t1, t1,+
+  addi t0, cpu_t1, -0x5101
+  beqz t0, WriteCHRMode
+  addi t0, -3
+  beqz t0, WriteExtendedMode
+  addi t0, -1
+  beqz t0, Nametable
+  addi t0, -1
+  beqz t0, WriteFillTile
+  addi t0, -1
+  beqz t0, WriteFillColor
   nop
+unimplemented:
+  jr ra
+  nop
+
+WriteExtendedMode:
 // TODO maybe should affect 0x5c00 access?
   andi t0, cpu_t0, 0b11
+  jr ra
   ls_gp(sb t0, mmc5_extended_ram_mode)
-+
 
-// unimplemented, syscall?
+WriteFillTile:
+  j Fill
+  ls_gp(sb cpu_t0, mmc5_fill_tile)
+
+WriteFillColor:
+  ls_gp(sb cpu_t0, mmc5_fill_color)
+
+// The nametable that is the same everywhere
+Fill:
+  ls_gp(lbu t0, mmc5_fill_tile)
+  sll t1, t0, 8
+  or t0, t1
+  sll t1, t0, 16
+  or t0, t1
+  la t2, four_screen_ram + 0x400
+  lli t3, 0x3c0
+-
+  sw t0, 0 (t2)
+  addi t3, -4
+  bnez t3,-
+  addi t2, 4
+  ls_gp(lbu t0, mmc5_fill_color)
+  andi t0, 0b11
+  sll t1, t0, 2
+  or t0, t1
+  sll t1, t0, 4
+  or t0, t1
+  sll t1, t0, 8
+  or t0, t1
+  sll t1, t0, 16
+  or t0, t1
+  lli t3, 0x40
+-
+  sw t0, 0 (t2)
+  addi t3, -4
+  bnez t3,-
+  addi t2, 4
   jr ra
   nop
 
-PRG_Mode:
+WritePRGMode:
   andi t0, cpu_t0, 0b11
-  lli t1, 2
-  beq t0,t1,PRG_Switch_Mode2
-  lli t1, 3
-  beq t0,t1,PRG_Switch_Mode3
+  ls_gp(lbu t1, mmc5_prg_mode)
+  beq t0, t1, unimplemented
+  ls_gp(sb t0, mmc5_prg_mode)
+  j RemapPRG
   nop
 
-  jal PrintStr0
-  la_gp(a0, mmc5_unimplemented_prg_msg)
+// a0: 0 for $5113 to 4 for $5117
+WritePRG:
+  la_gp(t1, mmc5_prg)
+  addu t1, a0
+  lbu t0, 0 (t1)
+  beq t0, cpu_t0, unimplemented
+  sb cpu_t0, 0 (t1)
 
-  jal PrintDec
-  andi a0, cpu_t0, 0b11
+// All five windows. A larger bank takes the register of its last window.
+RemapPRG:
+  addi sp, 8
+  sw ra, -8 (sp)
+  lli v1, 4
+-
+  jal MapWindow
+  nop
+  addi v1, -1
+  bgez v1,-
+  nop
+  lw ra, -8 (sp)
+  jr ra
+  addi sp, -8
 
-  j DisplayDebugAndHalt
+// v1: window, 0 for $6000 to 4 for $E000
+MapWindow:
+  move t0, v1             // register
+  beqz v1, window_ready
+  lli t1, 0               // the bits of the bank that the address replaces
+  ls_gp(lbu t2, mmc5_prg_mode)
+  addi t3, v1, -3
+  beqzl t2, window_ready
+  lli t0, 4
+  addi t2, -3
+  beqz t2, window_ready
+  addi t2, 1
+  bltz t3, half
+  nop
+  beqz t2, window_ready   // mode 2 has two small banks at $C000
+  nop
+  j window_ready
+  lli t0, 4
+half:
+  lli t0, 2
+window_ready:
+  ls_gp(lbu t2, mmc5_prg_mode)
+  beqz v1, mask_ready
+  nop
+  beqzl t2, mask_ready
+  lli t1, 0b11
+  addi t3, v1, -3
+  addi t2, -2
+  bltzl t2, mask_ready    // mode 1
+  lli t1, 0b01
+  bnez t2, mask_ready     // mode 3
+  nop
+  bltzl t3, mask_ready
+  lli t1, 0b01
+mask_ready:
+  la_gp(t2, mmc5_prg)
+  addu t2, t0
+  lbu a1, 0 (t2)
+  nor t2, t1, r0
+  and t2, a1
+  addi t3, v1, -1
+  and t3, t1
+  move t4, a1
+  or a1, t2, t3
+  move a0, v1
+  beqz v1, MMC5Set8KRAMBank
+  addi t0, -4
+  beqz t0, map_rom
+  andi t4, 0x80
+  beqz t4, MMC5Set8KRAMBank
+map_rom:
+  andi a1, 0x7f
+  j MMC5Set8KPRGBank
   nop
 
-PRG_Switch_Mode2:
-  la_gp(t1, Write51Mode2)
-// TODO remap existing banks?
-  jr ra
-  sw t1, cpu_write_map + 0x51 * 4 (r0)
-PRG_Switch_Mode3:
-// TODO remap existing banks?
-  la_gp(t1, Write51Mode3)
-  jr ra
-  sw t1, cpu_write_map + 0x51 * 4 (r0)
-
-CHR_Mode:
+WriteCHRMode:
   andi t0, cpu_t0, 0b11
-  lli t1, 1
-  bne t0,t1,+
-  lli t1, 3
-  // mode 1, store 0
-  jr ra
-  ls_gp(sb r0, mmc5_chr_5101_mode)
-+
-  bne t0,t1,+
+  ls_gp(lbu t1, mmc5_chr_mode)
+  beq t0, t1, unimplemented
+  ls_gp(sb t0, mmc5_chr_mode)
+  j RemapCHR
   nop
 
-  // mode 3, store nonzero
-  jr ra
-  ls_gp(sb t0, mmc5_chr_5101_mode)
-+
-  jal PrintStr0
-  la_gp(a0, mmc5_unimplemented_chr_msg)
+// a0: 0-7 for the first set, 8-11 for the second one
+WriteCHR:
+  ls_gp(lbu t0, mmc5_chr_high)
+  sll t0, 8
+  or t0, cpu_t0
+  sll t1, a0, 1
+  la_gp(t2, mmc5_chr_a)
+  addu t1, t2
+  lhu t2, 0 (t1)
+  slti t3, a0, 8
+  xori t3, 1
+  ls_gp(lbu t4, mmc5_last_set)
+  xor t2, t0
+  xor t4, t3
+  or t2, t4
+  beqz t2, unimplemented
+  sh t0, 0 (t1)
+  ls_gp(sb t3, mmc5_last_set)
 
-  andi a0, cpu_t0, 0b11
-  jal PrintHex
-  lli a1, 1
+// Tall sprites use the first set and the background the second one. With small sprites both use
+// the set that was written last.
+// clobbers t0-t4, t8, t9, a0-a3
+RemapCHR:
+  ls_gp(lbu a2, mmc5_chr_mode)
+  la_gp(t0, chr_masks)
+  addu a2, t0
+  lbu a2, 0 (a2)          // pages in a bank, less one
+  lbu t0, ppu_ctrl (r0)
+  andi t0, 0b10'0000
+  ls_gp(lbu t9, mmc5_last_set)
+  sltu t0, r0, t0         // tall sprites
+  ls_gp(lw a3, chrrom_start)
+  ls_gp(lw t8, chrrom_mask)
+  lli a0, 7
 
-  j DisplayDebugAndHalt
+remap_page:
+// First set
+  or t1, a0, a2
+  sll t1, 1
+  la_gp(t2, mmc5_chr_a)
+  addu t2, t1
+  lhu t1, 0 (t2)
+  addi t3, a2, 1
+  mult t1, t3
+  and t2, a0, a2
+  mflo t1
+  addu t1, t2
+  sll t1, 10
+  and t1, t8
+  addu t1, a3
+  sll t2, a0, 10
+  subu t1, t2             // for the first set
+
+// Second set, four banks for both halves
+  andi t2, a0, 0b11
+  andi t3, a2, 0b11
+  or t2, t3
+  sll t2, 1
+  la_gp(t3, mmc5_chr_b)
+  addu t2, t3
+  lhu t2, 0 (t2)
+  addi t3, a2, 1
+  mult t2, t3
+  and t3, a0, a2
+  mflo t2
+  addu t2, t3
+  sll t2, 10
+  and t2, t8
+  addu t2, a3
+  sll t3, a0, 10
+  subu t2, t3             // for the second set
+
+  sll t3, a0, 2
+  addu t4, t3, gp
+  bnez t0, page_ready
   nop
+  bnezl t9, page_ready
+  move t1, t2
+  move t2, t1
+page_ready:
+  sw t1, ppu_map (t3)
+  sw t2, mmc5_pattern_map - gp_base (t4)
+  bnez a0, remap_page
+  addi a0, -1
+  jr ra
+  nop
+
+chr_masks:
+  db 7, 3, 1, 0
 
 name_table_pages:
   dw ppu_ram
   dw ppu_ram + 0x400
   dw four_screen_ram // rough approximation of internal extended RAM
-  dw four_screen_ram + 0x400 // TODO fill mode
+  dw four_screen_ram + 0x400 // fill mode
 
 Nametable:
   sll t1, cpu_t0, 2
@@ -381,152 +485,6 @@ Nametable:
   jr ra
   nop
 
-PRG_Mode23_6:
-  andi a1, cpu_t0, 0b1111
-  j MMC5Set8KRAMBank
-  lli a0, 0
-
-PRG_Mode2_8_A:
-  addi sp, 8
-  sw ra, -8 (sp)
-
-  andi t0, cpu_t0, 0b1000'0000
-  bnez t0,+
-  nop
-
-  andi a1, cpu_t0, 0b0000'1110
-  jal MMC5Set8KRAMBank
-  lli a0, 1
-
-  lw ra, -8 (sp)
-  addi sp, -8
-
-  andi a1, cpu_t0, 0b0000'1110
-  ori a1, 1
-  j MMC5Set8KRAMBank // tail call
-  lli a0, 2
-
-+
-  andi a1, cpu_t0, 0b0111'1110
-  jal MMC5Set8KPRGBank
-  lli a0, 1
-
-  lw ra, -8 (sp)
-  addi sp, -8
-
-  andi a1, cpu_t0, 0b0111'1110
-  ori a1, 1
-  j MMC5Set8KPRGBank // tail call
-  lli a0, 2
-
-PRG_Mode3_8:
-  andi t0, cpu_t0, 0b1000'0000
-  andi a1, cpu_t0, 0b0111'1111
-  bnez t0, MMC5Set8KPRGBank // tail call
-  lli a0, 1
-  j MMC5Set8KRAMBank // tail call
-  nop
-
-PRG_Mode3_A:
-  andi t0, cpu_t0, 0b1000'0000
-  andi a1, cpu_t0, 0b0111'1111
-  bnez t0, MMC5Set8KPRGBank // tail call
-  lli a0, 2
-  j MMC5Set8KRAMBank // tail call
-  nop
-
-PRG_Mode23_C:
-  andi t0, cpu_t0, 0b1000'0000
-  andi a1, cpu_t0, 0b0111'1111
-  bnez t0, MMC5Set8KPRGBank // tail call
-  lli a0, 3
-  j MMC5Set8KRAMBank // tail call
-  nop
-
-PRG_Mode23_E:
-  andi a1, cpu_t0, 0b0111'1111
-  j MMC5Set8KPRGBank // tail call
-  lli a0, 4
-
-CHR_Sprite_Mode1_Bank:
-// a1: 0 or 0x1000, which half of the pattern table to update
-// cpu_t0: 4K bank to use
-  ls_gp(lw t0, chrrom_start)
-  ls_gp(lwu t2, chrrom_mask)
-  sll t1, cpu_t0, mmc5_mode_3_chrrom_page_shift + 2
-  and t1, t2
-  add t0, t1
-  sub t0, a1
-  srl t3, a1, 10-2
-  sw t0, ppu_map + 0*4 (t3)
-  sw t0, ppu_map + 1*4 (t3)
-  sw t0, ppu_map + 2*4 (t3)
-  jr ra
-  sw t0, ppu_map + 3*4 (t3)
-
-CHR_Sprite_Mode3_Bank:
-// a0: 1K pattern page index
-// cpu_t0: 1K bank to use
-  ls_gp(lw t0, chrrom_start)
-  ls_gp(lwu t2, chrrom_mask)
-  sll t3, a0, 2
-  sll a0, 10 // 1K page
-  sub t0, a0
-  sll t1, cpu_t0, mmc5_mode_3_chrrom_page_shift
-  and t1, t2
-  add t0, t1
-  jr ra
-  sw t0, ppu_map (t3)
-
-CHR_BG_Mode3_Bank:
-// a0: 1K pattern page index (8: 0x0000-0x0400 + 0x1000-0x1400, etc)
-// cpu_t0: 1K bank to use
-// TODO set a flag for PPU I/O?
-//  lbu t1, ppu_ctrl (r0)
-  ls_gp(lw t0, chrrom_start)
-//  andi t1, 0b10'0000
-//  bnez  t1,+
-  ls_gp(lwu t2, chrrom_mask)
-//  // writes here are ignored in 8x8 mode
-//  jr ra
-//+
-  subi a0, 8
-  sll t3, a0, 2
-  add t3, gp
-  sll a0, 10 // 1K page
-  sub t0, a0
-  sll t1, cpu_t0, mmc5_mode_3_chrrom_page_shift
-  and t1, t2
-  add t0, t1
-  sw t0, mmc5_pattern_map - gp_base (t3)
-// technically only need the above, but store the offset mirror to simplify the PPU task
-// TODO: need to be able to disable this when switching out of 8x16 mode?
-  subi t0, 0x1000
-  jr ra
-  sw t0, mmc5_pattern_map - gp_base + 0x1000/0x400*4 (t3)
-
-CHR_BG_Mode1_Bank:
-// Affects all pages for background
-// cpu_t0: 4K bank to use
-  ls_gp(lw t0, chrrom_start)
-  ls_gp(lwu t2, chrrom_mask)
-
-  sll t1, cpu_t0, mmc5_mode_3_chrrom_page_shift + 2
-  and t1, t2
-  add t0, t1
-  ls_gp(sw t0, mmc5_pattern_map + 0x0000/0x400*4)
-  ls_gp(sw t0, mmc5_pattern_map + 0x0400/0x400*4)
-  ls_gp(sw t0, mmc5_pattern_map + 0x0800/0x400*4)
-  ls_gp(sw t0, mmc5_pattern_map + 0x0c00/0x400*4)
-// technically only need the above, but store the offset mirror to simplify the PPU task
-// TODO: need to be able to disable this when switching out of 8x16 mode?
-  subi t0, 0x1000
-  ls_gp(sw t0, mmc5_pattern_map + 0x1000/0x400*4)
-  ls_gp(sw t0, mmc5_pattern_map + 0x1400/0x400*4)
-  ls_gp(sw t0, mmc5_pattern_map + 0x1800/0x400*4)
-  jr ra
-  ls_gp(sw t0, mmc5_pattern_map + 0x1c00/0x400*4)
-
 MMC5Set8KPRGBank:
 // a0: 8K page index (0: 0x6000-0x8000, 1: 0x8000-0xa000, etc)
 // a1: 8K bank to use
@@ -539,12 +497,11 @@ MMC5Set8KPRGBank:
   and t1, t2
   add a1, t1
 
+// Writes don't reach the ROM
+  la_gp(t2, unimplemented)
   sll a0, 13 // 8K
+  j map_writes
   add a0, t0
-
-// Tail call
-  j TLB.Map8K
-  mtc0 t3, Index
 
 MMC5Set8KRAMBank:
 // a0: 8K page index (0: 0x6000-0x8000, 1: 0x8000-0xa000, etc)
@@ -559,9 +516,23 @@ MMC5Set8KRAMBank:
   add t2, gp
   lw a1, extra_ram_pages - gp_base (t2)
 
+  addi t2, t0, -0x6000
   sll a0, 13 // 8K
   add a0, t0
 
+// t2: what to put into the write map
+map_writes:
+  subu t1, a0, t0
+  srl t1, 6               // 4 bytes for each 256
+  lw t4, cpu_write_map + 0x60 * 4 (t1)
+  beq t4, t2, writes_mapped
+  lli t4, 0x20
+-
+  sw t2, cpu_write_map + 0x60 * 4 (t1)
+  addi t4, -1
+  bnez t4,-
+  addi t1, 4
+writes_mapped:
 // Tail call
   j TLB.Map8K
   mtc0 t3, Index
@@ -696,10 +667,9 @@ ReadMultHigh:
 
 begin_bss()
 align(8)
-mmc5_chr_5120_7:; dd 0
-mmc5_prg_5113_6:; dw 0
-
-
+mmc5_chr_a:; fill 16    // $5120-$5127
+mmc5_chr_b:; fill 8     // $5128-$512B
+mmc5_prg:; fill 8       // $5113-$5117
 mmc5_pattern_map:; dw 0,0,0,0,0,0,0,0
 
 mmc5_prgrom_vaddr:; dw 0
@@ -708,8 +678,12 @@ mmc5_mult1:; db 0
 mmc5_mult2:; db 0
 
 mmc5_prgrom_tlb_index:; db 0
-mmc5_chr_5101_mode:; db 0 // 0 = 4K, otherwise 1K
-mmc5_prg_5117:; db 0
+mmc5_prg_mode:; db 0
+mmc5_chr_mode:; db 0
+mmc5_chr_high:; db 0
+mmc5_last_set:; db 0    // 1 when the second set was written last
+mmc5_fill_tile:; db 0
+mmc5_fill_color:; db 0
 mmc5_cur_scanline:; db 0
 mmc5_irq_scanline:; db 0
 mmc5_irq_enabled:; db 0
@@ -726,10 +700,3 @@ mmc5_msg:
 mmc5_arrow_msg:
   db " -> ",0
 }
-
-mmc5_unimplemented_prg_msg:
-  db "Unsupported MMC5 PRG mode: ",0
-mmc5_unimplemented_chr_msg:
-  db "Unsupported MMC5 CHR mode: ",0
-
-align(4)

@@ -21,6 +21,7 @@ ppu_vblank_cycle:; dd 0   // start of the current or next vertical blank
 data_read_time:; dd 0     // last read of $2007
 
 ppu_catchup_cb:; dw 0
+ppu_sprite_size_cb:; dw 0  // for a mapper that watches the size of the sprites
 ppu_a12_mask:; dh 0  // 0x1000 on cartridges that watch address line 12
 align(4)
 
@@ -175,6 +176,7 @@ Init:
 // Init vars
   lli ppu_vaddr, 0
   sw r0, ppu_catchup_cb (r0)
+  sw r0, ppu_sprite_size_cb (r0)
   sh r0, ppu_a12_mask (r0)
   sh r0, ppu_scroll (r0)
   sb r0, ppu_fine_x_scroll (r0)
@@ -331,6 +333,17 @@ WriteCtrl:
   beqz t2,+
   nop
   sb r0, are_sprites_evaled (r0)
+  lw t2, ppu_sprite_size_cb (r0)
+  beqz t2,+
+  nop
+  addi sp, 16
+  sd t1, -8 (sp)
+  sw ra, -16 (sp)
+  jalr t2
+  sb cpu_t0, ppu_ctrl (r0)
+  ld t1, -8 (sp)
+  lw ra, -16 (sp)
+  addi sp, -16
 +
 
 // NMI

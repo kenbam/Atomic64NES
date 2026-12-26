@@ -4,6 +4,8 @@ constant max_rom_size(0x10'0000)
 constant prgrom_page_shift(14)  // 16K
 constant chrrom_page_shift(13)  // 8K
 
+include "mappers/lib/variables.asm"
+
 begin_overlay_region(mapper_overlay)
 
 constant MMC1_base(1)
@@ -66,6 +68,30 @@ begin_overlay(69)
 include "mappers/mapper69.asm"
 begin_overlay(71)
 include "mappers/mapper71.asm"
+begin_overlay(vrc4)
+include "mappers/vrc4.asm"
+begin_overlay(vrc6)
+include "mappers/vrc6.asm"
+begin_overlay(vrc7)
+include "mappers/vrc7.asm"
+begin_overlay(vrc1)
+include "mappers/vrc1.asm"
+begin_overlay(vrc3)
+include "mappers/vrc3.asm"
+begin_overlay(bandai)
+include "mappers/bandai.asm"
+begin_overlay(jaleco18)
+include "mappers/jaleco18.asm"
+begin_overlay(taito)
+include "mappers/taito.asm"
+begin_overlay(sunsoft)
+include "mappers/sunsoft.asm"
+begin_overlay(irem)
+include "mappers/irem.asm"
+begin_overlay(namco)
+include "mappers/namco.asm"
+begin_overlay(latches)
+include "mappers/latches.asm"
 end_overlay_region()
 
 LoadROM:
@@ -327,15 +353,100 @@ not_mmc3_base:
   j Mapper4_MMC3_TQROM.Init
   la_gp(ra, mapper_ok)
 +
-// HACK pretend 206 is 4
-  lli t2, 206
-  bne t0, t2,+
-  nop
-  load_overlay_from_rom(mapper_overlay, 4_base)
-  j Mapper4_MMC3_base.Init
-  la_gp(ra, mapper_ok)
-+
+  ls_gp(sh t0, mapper_number)
+  la_gp(t1, board_regs)
+  lli t2, 32
+-
+  addi t2, -8
+  addu t3, t1, t2
+  bnez t2,-
+  sd r0, 0 (t3)
 
+// Mapper numbers of the boards that share code: first and last number, overlay, start
+  la_gp(t1, shared_boards)
+-
+  lbu t2, 0 (t1)
+  beqz t2, unsupported
+  lbu t3, 1 (t1)
+  slt t2, t0, t2
+  bnez t2,+
+  slt t3, t3, t0
+  bnez t3,+
+  nop
+  lhu a0, 2 (t1)
+  lw t2, 4 (t1)
+  addi sp, 8
+  jal LoadOverlay
+  sw t2, -8 (sp)
+  lw t2, -8 (sp)
+  la_gp(ra, mapper_ok)
+  jr t2
+  addi sp, -8
++
+  j -
+  addi t1, 8
+
+macro shared_board(evaluate first, evaluate last, overlay_label, init) {
+  db {first}, {last}
+  dh {OVL_INDEX_mapper_overlay_{overlay_label}}
+  dw {init}
+}
+align(4)
+shared_boards:
+  shared_board(16, 16, bandai, MapperBandai.Init)
+  shared_board(18, 18, jaleco18, Mapper18.Init)
+  shared_board(21, 23, vrc4, MapperVRC4.Init)
+  shared_board(24, 24, vrc6, MapperVRC6.Init)
+  shared_board(25, 25, vrc4, MapperVRC4.Init)
+  shared_board(26, 26, vrc6, MapperVRC6.Init)
+  shared_board(32, 32, irem, MapperIrem.Init)
+  shared_board(33, 33, taito, MapperTaito.Init)
+  shared_board(65, 65, irem, MapperIrem.Init)
+  shared_board(67, 68, sunsoft, MapperSunsoft.Init)
+  shared_board(73, 73, vrc3, MapperVRC3.Init)
+  shared_board(75, 75, vrc1, MapperVRC1.Init)
+  shared_board(76, 76, namco, MapperNamco.Init)
+  shared_board(80, 80, taito, MapperTaito.Init)
+  shared_board(82, 82, taito, MapperTaito.Init)
+  shared_board(85, 85, vrc7, MapperVRC7.Init)
+  shared_board(88, 88, namco, MapperNamco.Init)
+  shared_board(95, 95, namco, MapperNamco.Init)
+  shared_board(153, 153, bandai, MapperBandai.Init)
+  shared_board(154, 154, namco, MapperNamco.Init)
+  shared_board(157, 157, bandai, MapperBandai.Init)
+  shared_board(159, 159, bandai, MapperBandai.Init)
+  shared_board(206, 206, namco, MapperNamco.Init)
+  shared_board(207, 207, taito, MapperTaito.Init)
+  shared_board(210, 210, namco, MapperNamco.Init)
+macro latch_boards(evaluate first, evaluate last) {
+  shared_board({first}, {last}, latches, MapperLatches.Init)
+}
+  latch_boards(34, 34)
+  latch_boards(38, 38)
+  latch_boards(70, 70)
+  latch_boards(72, 72)
+  latch_boards(78, 79)
+  latch_boards(86, 87)
+  latch_boards(89, 89)
+  latch_boards(92, 94)
+  latch_boards(97, 97)
+  latch_boards(101, 101)
+  latch_boards(107, 107)
+  latch_boards(113, 113)
+  latch_boards(133, 133)
+  latch_boards(140, 140)
+  latch_boards(145, 146)
+  latch_boards(148, 149)
+  latch_boards(152, 152)
+  latch_boards(177, 177)
+  latch_boards(180, 180)
+  latch_boards(184, 185)
+  latch_boards(232, 232)
+  latch_boards(240, 242)
+  db 0, 0
+align(4)
+
+unsupported:
 // Unsupported mapper
   addi sp, 8
   sw t0, -8(sp)
