@@ -14,35 +14,8 @@ scope FrameLoop: {
   nop
 +
 
-// commit palette
-  la t4, frame_rgb_palette
-  ls_gp(ld t0, working_rgb_palette + 0x00)
-  ls_gp(ld t1, working_rgb_palette + 0x08)
-  ls_gp(ld t2, working_rgb_palette + 0x10)
-  ls_gp(ld t3, working_rgb_palette + 0x18)
-
-  cache data_create_dirty_exclusive, 0x00 (t4)
-  sd t0, 0x00 (t4)
-  sd t1, 0x08 (t4)
-  cache data_hit_write_back, 0x00 (t4)
-  cache data_create_dirty_exclusive, 0x10 (t4)
-  sd t2, 0x10 (t4)
-  sd t3, 0x18 (t4)
-  cache data_hit_write_back, 0x10 (t4)
-
-  ls_gp(ld t0, working_rgb_palette + 0x20)
-  ls_gp(ld t1, working_rgb_palette + 0x28)
-  ls_gp(ld t2, working_rgb_palette + 0x30)
-  ls_gp(ld t3, working_rgb_palette + 0x38)
-
-  cache data_create_dirty_exclusive, 0x20 (t4)
-  sd t0, 0x20 (t4)
-  sd t1, 0x28 (t4)
-  cache data_hit_write_back, 0x20 (t4)
-  cache data_create_dirty_exclusive, 0x30 (t4)
-  sd t2, 0x30 (t4)
-  sd t3, 0x38 (t4)
-  cache data_hit_write_back, 0x30 (t4)
+  jal Palette.StartFrame
+  nop
 
   ls_gp(lw t0, ppu_frame_count)
   addi t0, 1
@@ -1021,6 +994,13 @@ if {defined PPU_MMC4} {
 }
 +
 }
+
+  lbu t0, palette_changed (r0)
+  beqz t0,+
+  nop
+  jal Palette.CommitLine
+  nop
++
 
 // Store per-line values, cached for now
   lbu t0, cur_scanline (r0)

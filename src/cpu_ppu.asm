@@ -134,8 +134,14 @@ jump_table:
   dw PPU.WriteOAM, PPU.WriteScroll, PPU.WriteAddr, PPU.WriteData
 
 reg1:
-  j done
+  lbu t0, ppu_mask (r0)
   sb cpu_t0, ppu_mask (r0)
+  xor t0, cpu_t0
+  andi t0, 0b1110'0001
+  beqz t0, done_restore_ra
+  nop
+  j Palette.ModeChanged
+  nop
 
 reg3:
   j done

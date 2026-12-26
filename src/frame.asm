@@ -115,9 +115,40 @@ scope {#} {
   la t1, RenderDlist{idx}.SetColorImageAddr|0xa000'0000
   sw a0, 0(t1)
 
-// Render!
+// The first palette and its background color are part of the prepared list
+  ls_gp(lbu a1, palette_draw_buffer)
+  la t1, palette_records
+  sll t0, a1, 14
+  add t1, t0
+  la t0, rgb_palette{idx}|0xa000'0000
+evaluate rep_i(0)
+while {rep_i} < 64 {
+  ld t2, {rep_i} (t1)
+  sd t2, {rep_i} (t0)
+evaluate rep_i({rep_i}+8)
+}
+  lhu t2, 0 (t1)
+  la t0, RenderDlist{idx}.ClearColor|0xa000'0000
+  sh t2, 0 (t0)
+  sh t2, 2 (t0)
+
+  addi t0, a1, 1
+  andi t0, palette_buffers - 1
+  ls_gp(sb t0, palette_draw_buffer)
+
+  lbu t0, palette_count (a1)
+  addi t0, -1
+  blez t0, one_palette
+  nop
+  jal SplitDlist
+  lli a0, {idx}
+  j render
+  nop
+one_palette:
+
   la a0, RenderDlist{idx} & 0x7f'ffff
   la a1, RenderDlist{idx}.EndSync & 0x7f'ffff
+render:
   lli a2, frame_dlist_idx
 
 -

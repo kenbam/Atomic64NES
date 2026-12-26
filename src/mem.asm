@@ -59,7 +59,6 @@ constant rgb_palette0(0x8030'0000)
 constant blank_palette0(rgb_palette0+0x20*2)
 constant rgb_palette1(blank_palette0+0x20*2)
 constant blank_palette1(rgb_palette1+0x20*2)
-constant frame_rgb_palette(blank_palette1+0x20*2)
 
 // Layout of RDRAM<->RSP conversion buffers
 evaluate conv_src_pc(0)
@@ -85,7 +84,7 @@ constant conv_dst_bg_size(32*4*8)
 constant conv_dst_sp_size(32*8*8)
 
 constant num_conv_buffers(240/8)
-constant conv_src_buffer(((frame_rgb_palette & 0x1fff'ffff) | 0xa000'0000) + 0x20*2)
+constant conv_src_buffer(((blank_palette1 & 0x1fff'ffff) | 0xa000'0000) + 0x20*2)
 constant conv_dst_bg_buffer0(conv_src_buffer + conv_src_size * num_conv_buffers)
 constant conv_dst_sp_buffer0(conv_dst_bg_buffer0 + conv_dst_bg_size * num_conv_buffers)
 constant conv_dst_bg_buffer1(conv_dst_sp_buffer0 + conv_dst_sp_size * num_conv_buffers)
@@ -128,9 +127,17 @@ constant num_alists(16)
 constant alist_buffer(conv_dst_sp_buffer1 + conv_dst_sp_size * num_conv_buffers)
 constant three_end(alist_buffer + alist_entry_size * num_alists)
 
-if three_end > 0xa040'0000 {
+if three_end > 0xa034'0000 {
 error "out of space in 3rd MB"
 }
+
+// Colors by line, see palette.asm. The RDP reads the records, so they are not cached.
+constant palette_buffers(4)
+constant palette_records(0xa034'0000)   // 256 records of 64 bytes in each buffer
+constant palette_lines(0x8035'0000)     // the first line of each record
+constant palette_lut_memory(palette_lines + palette_buffers * 256)
+constant split_dlist0(0xa036'0000)
+constant split_dlist1(0xa037'0000)
 
 constant gp_base(0x8000'8000)
 include "lib/gp_rel.inc"

@@ -54,6 +54,7 @@ constant ClearColor(ClearCmd+4)
   evaluate dsdx(4<<10)
   evaluate dtdy(1<<10)
 
+Blocks:
   define y_block(0)
   while {y_block} < 15 {
 

@@ -640,58 +640,14 @@ if {defined RSP_BUSY_LOOP} {
   la a0, conv_src_buffer & 0x7f'ffff
   la a1, conv_dst_bg_buffer0 & 0x7f'ffff
   la s8, conv_dst_sp_buffer0 & 0x7f'ffff
-// Opposite index for palettes as we're still writing into them now
-  la a2, rgb_palette1 & 0x7f'ffff
-  la a3, RenderDlist1.ClearCmd & 0x7f'ffff
-
   xori t0, 1
   beqz t0,+
   sb t0, dmem_which_framebuffer (r0)
 
-  la a2, rgb_palette0 & 0x7f'ffff
-  la a3, RenderDlist0.ClearCmd & 0x7f'ffff
   la t0, conv_dst_bg_buffer1 - conv_dst_bg_buffer0
   add a1, t0
   add s8, t0
 +
-
-// Copy RGB palette for the RDP
-  lli t0, dmem_dst
-  mtc0 t0, C0_MEM_ADDR
-  la t0, frame_rgb_palette & 0x7f'ffff
-  mtc0 t0, C0_DRAM_ADDR
-  lli t0, 0x20*2-1
-  mtc0 t0, C0_RD_LEN
-
-  lli t0, dmem_dst
-  mtc0 t0, C0_MEM_ADDR
-  mtc0 a2, C0_DRAM_ADDR
-  lli t0, 0x20*2-1
-  mtc0 t0, C0_WR_LEN
-
--
-  mfc0 t0, C0_DMA_BUSY
-  bnez t0,-
-  nop
-
-// Write fill color into dlist
-  lhu t0, dmem_dst (r0)
-  lui t2, 0x3700
-  sll t1, t0, 16
-  or t0, t1
-  sw t2, dmem_dst + 0 (r0)
-  sw t0, dmem_dst + 4 (r0)
-
-  lli t0, dmem_dst
-  mtc0 t0, C0_MEM_ADDR
-  mtc0 a3, C0_DRAM_ADDR
-  lli t0, 8-1
-  mtc0 t0, C0_WR_LEN
-
--
-  mfc0 t0, C0_DMA_BUSY
-  bnez t0,-
-  nop
 
   la t0, ScheduleFinishFrame
   sw t0, dmem_completion_vector (r0)

@@ -129,6 +129,7 @@ include "ppu_task.asm"
 
 end_overlay_region()
 
+include "palette.asm"
 include "sprite0.asm"
 include "sprite_overflow.asm"
 
@@ -227,6 +228,9 @@ Init:
 
   jal SetConvertPos
   lli a0, 0
+
+  jal Palette.Init
+  nop
 
   jal StartFrame
   ls_gp(sb r0, conv_dst_idx)
@@ -406,11 +410,14 @@ if {defined LOG_PPU_DATA} {
 // TODO do palette writes also go to the underlying nametable?
 
   andi t0, 0x1f
-  andi t2, cpu_t0, 0x3f
+  ls_gp(lbu t2, palette_color_mask)
+  ls_gp(lw t4, palette_lut)
+  lli t3, 1
+  sb t3, palette_changed (r0)
+  and t2, cpu_t0
   sll t2, 1
-  add t2, gp
-  lli t4, 0xffff
-  lhu t4, rgb_palette_lut - gp_base (t2)
+  add t2, t4
+  lhu t4, 0 (t2)
 
   la_gp(t1, working_rgb_palette)
   sll t2, t0, 1
