@@ -24,6 +24,8 @@ scope FrameLoop: {
   sb r0, are_sprites_evaled (r0)
 // pre-render scanline
   daddi cycle_balance, idle_pixels * ppu_div
+  bgezal cycle_balance, Scheduler.Yield
+  nop
 
 // Clear vblank, sp0, overflow in status
   lbu t0, ppu_status (r0)
@@ -32,9 +34,6 @@ scope FrameLoop: {
   daddi t0, r0, -1
   sd t0, ppu_sp0_cycle (r0)
   sd t0, ppu_overflow_cycle (r0)
-
-  bgezal cycle_balance, Scheduler.Yield
-  nop
 
 // Technically there's normal access happening during the prerender line, but
 // doesn't seem important yet.
@@ -500,7 +499,7 @@ if {defined PPU_MMC4} {
 }
 
 // ##### The first line of an odd frame starts one pixel earlier if rendering is on.
-constant odd_skip_pixels(17)
+constant odd_skip_pixels(16)
   lbu t0, cur_scanline (r0)
   lbu t1, odd_frame (r0)
   bnez t0, no_odd_skip
@@ -1170,6 +1169,7 @@ if {defined PPU_MMC5} {
   andi t1, 0b1000'0000
   sb t1, nmi_pending (r0)
   ld t0, ppu_vblank_cycle (r0)
+  daddi t0, nmi_delay * ppu_div
   sd t0, nmi_time (r0)
 +
 

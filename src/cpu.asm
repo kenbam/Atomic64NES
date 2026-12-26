@@ -1525,6 +1525,7 @@ ex_slo:
   srl t0, a0, 7
   sb t0, cpu_c_byte (r0)
   sll a0, 1
+  andi a0, 0xff
 
   or cpu_acc, a0
 finish_acc_rw:
@@ -1677,6 +1678,7 @@ print "CPU kernel is ", pc() - FinishCycleAndFetchOpcode, " bytes \n"
 // TODO: this should be discarded after CPU is set up, if icache is an issue
 // NOTE: Does not set PC, to do that properly requires something mapped to the
 // reset vector.
+constant reset_cycles(8)
 scope InitCPU: {
   sw ra, 0(sp)
   addi sp, 8
@@ -1787,12 +1789,12 @@ scope InitCPU: {
   move cpu_acc, r0
   move cpu_x, r0
   move cpu_y, r0
-  lli t0, 0xff
+  lli t0, 0xfd
   sb t0, cpu_stack (r0)
   lli t0, flag1 | flagI
   sb t0, cpu_flags (r0)
   sb r0, cpu_n_byte (r0)
-  sb r0, cpu_z_byte (r0)
+  sb t0, cpu_z_byte (r0)  // Z is clear
   sb r0, cpu_c_byte (r0)
 
   sh r0, interrupt_pending (r0)
@@ -1801,7 +1803,7 @@ scope InitCPU: {
 
 // Begin running task
 
-  move a0, r0
+  lli a0, reset_cycles * cpu_div
   la_gp(a1, FetchOpcode)
   jal Scheduler.ScheduleTaskFromNow
   lli a2, cpu_inst_task
@@ -1813,7 +1815,6 @@ scope InitCPU: {
 
 ResetCPU:
 // TODO: there may need to be some mapper banking reset stuff here
-// TODO: This really takes several cycles (6)
   lw t0, cpu_read_map + 0xff * 4 (r0)
   li t1, 0xfffc
   addu t0, t1
@@ -1881,11 +1882,17 @@ if {vector} == 0xfffa {
 }
 }
 
-// An NMI that arrives until here takes over the vector of BRK or IRQ.
+// An NMI that arrives before cycle 5 takes over the vector of BRK or IRQ.
 FetchIRQVector:
   lbu t0, nmi_pending (r0)
   lli t1, 0xfffe
   beqz t0, FetchVector
+  ld t2, target_cycle (r0)
+  ld t3, nmi_time (r0)
+  dadd t2, cycle_balance
+  daddi t2, -cpu_div
+  dsub t2, t3, t2
+  bgez t2, FetchVector
   nop
   sb r0, nmi_pending (r0)
   lli t1, 0xfffa

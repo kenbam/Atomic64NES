@@ -5,6 +5,8 @@
 
 begin_bss()
 align(4)
+length_write_handler:; dw 0
+length_write_ra:; dw 0
 joy:
   dw 0, 0
 
@@ -174,8 +176,8 @@ io_write_label(0x4000)
 io_write_label(0x4004)
 io_write_label(0x4008)
 io_write_label(0x400c)
-  j Scheduler.YieldFromCPU
-  la_gp(ra, APU.Write_0)
+  j WriteLengthRegister
+  la_gp(t2, APU.Write_0)
 
 io_write_label(0x4001)
   j Scheduler.YieldFromCPU
@@ -200,17 +202,17 @@ io_write_label(0x400e)
   la_gp(ra, APU.WriteNoisePeriod)
 
 io_write_label(0x4003)
-  jal Scheduler.YieldFromCPU
-  la_gp(ra, APU.WriteP1Length)
+  j WriteLengthRegister
+  la_gp(t2, APU.WriteP1Length)
 io_write_label(0x4007)
-  j Scheduler.YieldFromCPU
-  la_gp(ra, APU.WriteP2Length)
+  j WriteLengthRegister
+  la_gp(t2, APU.WriteP2Length)
 io_write_label(0x400b)
-  j Scheduler.YieldFromCPU
-  la_gp(ra, APU.WriteTriLength)
+  j WriteLengthRegister
+  la_gp(t2, APU.WriteTriLength)
 io_write_label(0x400f)
-  j Scheduler.YieldFromCPU
-  la_gp(ra, APU.WriteNoiseLength)
+  j WriteLengthRegister
+  la_gp(t2, APU.WriteNoiseLength)
 
 io_write_label(0x4010)
   j Scheduler.YieldFromCPU
@@ -300,6 +302,39 @@ constant joystick_threshold(32)
 io_write_label(0x4017)
   j Scheduler.YieldFromCPU
   la_gp(ra, APU.WriteFrameCounter)
+
+// Halting and loading a length counter happens one cycle after the write, behind a tick of the
+// frame counter in that cycle. t2: handler
+WriteLengthRegister:
+  ld t0, task_times + apu_frame_task * 8 (r0)
+  ld t1, target_cycle (r0)
+  dadd t1, cycle_balance
+  dsub t0, t1
+  sltiu t0, cpu_div
+  bnez t0,+
+  nop
+  j Scheduler.YieldFromCPU
+  move ra, t2
++
+  ls_gp(lw t0, apu_len)
+  ls_gp(sw t2, length_write_handler)
+  ls_gp(sw t0, apu_len_before_tick)
+  daddi cycle_balance, cpu_div
+  jal Scheduler.Yield
+  nop
+  lli t0, 1
+  ls_gp(sb t0, apu_ticked_during_write)
+  lw t0, cpu_rw_handler_ra (r0)
+  ls_gp(lw t2, length_write_handler)
+  ls_gp(sw t0, length_write_ra)
+  la_gp(t0,+)
+  jr t2
+  sw t0, cpu_rw_handler_ra (r0)
++
+  ls_gp(lw ra, length_write_ra)
+  ls_gp(sb r0, apu_ticked_during_write)
+  jr ra
+  daddi cycle_balance, -cpu_div
 
 io_write_done:
 // NOTE: A lot of handlers don't come through here, they load

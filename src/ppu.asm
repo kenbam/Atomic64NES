@@ -88,6 +88,8 @@ constant bg_fetch_tiles(34)
 constant bg_dummy_nt_pixels(4)
 constant visible_pixels(256)
 constant hblank_pixels(sprite_fetch_pixels+bg_prefetch_pixels+bg_dummy_nt_pixels)
+constant nmi_delay(2)
+constant nmi_cancel_time(3 * ppu_div)  // reading the flag this soon after vertical blank stops the NMI
 constant scanline_pixels(idle_pixels+visible_pixels+hblank_pixels)
 constant vblank_delay(1)
 
@@ -188,6 +190,8 @@ Init:
 // Clear palette RAM
   ls_gp(sd r0, palette_ram + 0)
   ls_gp(sd r0, palette_ram + 8)
+  ls_gp(sd r0, palette_ram + 16)
+  ls_gp(sd r0, palette_ram + 24)
 
 // Clear RGB palette and blank palette
   la_gp(t4, working_rgb_palette)
@@ -302,8 +306,26 @@ WriteCtrl:
   ld t1, target_cycle (r0)
   beqz t0,+
   dadd t1, cycle_balance
+// The flag may still show in the moment it is cleared, but it raises no NMI any more
+  ld t2, ppu_vblank_cycle (r0)
+  la t3, vblank_lines * (scanline_pixels * ppu_div)
+  dsub t2, t1, t2
+  dsub t2, t3
+  bgez t2,+
+  nop
   sd t1, nmi_time (r0)
+  jr ra
   sb t0, nmi_pending (r0)
++
+// Turning it off can still stop an NMI that has just begun
+  andi t2, cpu_t0, 0b1000'0000
+  ld t0, ppu_vblank_cycle (r0)
+  bnez t2,+
+  dsub t0, t1, t0
+  sltiu t0, nmi_cancel_time
+  beqz t0,+
+  nop
+  sb r0, nmi_pending (r0)
 +
   jr ra
   nop
@@ -359,6 +381,8 @@ WriteAddr:
 // Second write, low
   andi t0, 0x7f00
   or t0, cpu_t0
+  sh t0, ppu_scroll (r0)
+  move t1, ppu_vaddr
   move ppu_vaddr, t0
   jr ra
   sh t0, ppu_scroll (r0)
@@ -493,9 +517,8 @@ read_status_fetched:
   andi t0, cpu_t1, 0b0111'1111
   sb t0, ppu_status (r0)
   dsub t1, a0, t1       // time since vertical blank started
-  daddi t2, t1, ppu_div
-  beqz t2, read_status_suppress
-  sltiu t2, t1, 2 * ppu_div
+  beqz t1, read_status_suppress
+  sltiu t2, t1, nmi_cancel_time
 // A read in the first moments sees the flag but stops the NMI
   beqz t2, read_status_done
   nop
@@ -552,7 +575,6 @@ palette_read_color:
   or cpu_t1, t0
 +
   sb cpu_t1, ppu_open_bus (r0)
-  jr ra
   sb t1, ppu_read_buffer (r0)
 
 ReadOAM:

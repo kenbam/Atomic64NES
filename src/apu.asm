@@ -16,6 +16,7 @@ align(8)
 apu_timer:; dh 0, 0, 0, 0
 
 apu_len:; db 0, 0, 0, 0
+apu_len_before_tick:; db 0, 0, 0, 0
 // Also used for tri's linear counter
 apu_envelope_count:; db 0, 0, 0, 0
 apu_envelope_level:; db 0, 0, 0, 0
@@ -33,6 +34,7 @@ apu_channel_1s:; db 0, 0
 apu_sweep_count:; db 0, 0
 
 apu_noise_mode:; db 0
+apu_ticked_during_write:; db 0
 apu_frame_counter:; db 0
 apu_frame_mode:; db 0
 apu_enable:; db 0
@@ -74,6 +76,7 @@ Init:
   ls_gp(sh r0, apu_channel_1s)
   ls_gp(sh r0, apu_sweep_count)
   ls_gp(sb r0, apu_noise_mode)
+  ls_gp(sb r0, apu_ticked_during_write)
   ls_gp(sb r0, apu_frame_counter)
   ls_gp(sb r0, apu_frame_mode)
   ls_gp(sb r0, apu_enable)
@@ -109,7 +112,7 @@ if {defined LOG_DMC} {
   jal Scheduler.ScheduleTaskFromNow
   lli a2, apu_dmc_task
 
-  la a0, apu_step_1 * cpu_div
+  la a0, apu_step_1 * cpu_div - 1
   la_gp(a1, FrameStep)
   jal Scheduler.ScheduleTaskFromNow
   lli a2, apu_frame_task
@@ -134,9 +137,10 @@ WriteFrameCounter:
   ls_gp(sb t1, apu_irqs)
 +
 
-// The counter starts again 3 cycles later, or 4 if the write is in the middle of an APU cycle
+// The counter starts again 3 cycles later, or 4 if the write is in the middle of an APU cycle.
+// All steps run just before the start of a CPU cycle, so that a read in that cycle sees the change.
   ld t0, target_cycle (r0)
-  lli a0, apu_reset_delay * cpu_div
+  lli a0, apu_reset_delay * cpu_div - 1
   dadd t0, cycle_balance
   andi t0, cpu_div & (0 - cpu_div)
   bnez t0,+
@@ -334,16 +338,23 @@ WriteNoisePeriod:
   ls_gp(sh t0, apu_timer + 2*apu_noise)
 
 // outputs high timer bits in t0
-macro apu_set_length(idx) {
+macro apu_set_length(evaluate idx) {
   ls_gp(lbu t0, apu_enable)
   srl t1, cpu_t0, 3 // bits 7-3
   andi t0, 1<<{idx}
   add t1, gp
   lbu t1, frame_length_table - gp_base (t1)
   beqz t0,+
-  andi t0, cpu_t0, 0b111
+  ls_gp(lbu t0, apu_ticked_during_write)
+  beqz t0, load_length_{idx}
+  ls_gp(lbu t0, apu_len_before_tick + {idx})
+  ls_gp(lbu t2, apu_len + {idx})
+  bne t0, t2,+            // a counter that just ticked is not loaded
+  nop
+load_length_{idx}:
   ls_gp(sb t1, apu_len+{idx})
 +
+  andi t0, cpu_t0, 0b111
 }
 
 WriteP1Length:
@@ -913,13 +924,18 @@ quarter_3:
 // The interrupt flag is set in three cycles in a row.
 macro set_frame_irq() {
 scope {#} {
+// Only the first one counts for the time.
   ls_gp(lbu t0, apu_frame_mode)
-  andi t0, 0b0100'0000 // IRQ inhibit
-  bnez t0, inhibited
   ls_gp(lbu t1, apu_irqs)
+  or t0, t1
+  andi t0, 0b0100'0000 // IRQ inhibit, or already set
+  bnez t0, inhibited
+  nop
   ori t1, 0b0100'0000
   ls_gp(sb t1, apu_irqs)
+  daddi cycle_balance, 1
   irq_raise(intAPUFrame, t0, t1)
+  daddi cycle_balance, -1
 inhibited:
 }
 }

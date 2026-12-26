@@ -294,8 +294,12 @@ ScheduleTaskFromNow:
   ld t0, target_cycle (r0)
   daddu a0, cycle_balance
   daddu a0, t0
-
-// fallthrough
+// The running task has to stop there if that is earlier than its present end
+  dsubu t0, a0
+  blez t0, ScheduleTask
+  nop
+  daddu cycle_balance, t0
+  sd a0, target_cycle (r0)
 
 ScheduleTask:
 // a0: time

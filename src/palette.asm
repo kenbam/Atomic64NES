@@ -6,9 +6,10 @@
 // split_dlist.asm.
 
 begin_low_page()
+align(4)
+palette_count:;   fill palette_buffers  // records of each frame
 palette_changed:; db 0
 palette_buffer:;  db 0  // where the PPU records now, 0 to 3
-palette_count:;   fill palette_buffers  // records of each frame
 align(4)
 end_low_page()
 
@@ -76,6 +77,7 @@ if {defined PAL_NES} {
   sll a3, 1
   or a1, a2
   or a1, a3
+}
   ori a1, 1
   sh a1, 0 (t0)
   addi t0, 2
