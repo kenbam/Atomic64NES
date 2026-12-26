@@ -354,6 +354,16 @@ CopyRecords:
   lbu t0, ppu_mask (r0)
   sb t0, 1 (t3)
   lbu t0, ppu_status (r0)
+// The overflow flag gets there when the game reads it
+  ld t2, ppu_overflow_cycle (r0)
+  ld t1, target_cycle (r0)
+  bltz t2,+
+  dadd t1, cycle_balance
+  dsub t1, t2
+  bltz t1,+
+  nop
+  ori t0, 0b0010'0000
++
   andi t0, 0b1110'0000
   sb t0, 2 (t3)
   lbu t0, oam_addr (r0)
