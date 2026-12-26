@@ -1148,8 +1148,10 @@ if {defined PPU_MMC5} {
   sb t0, ppu_status (r0)
 
   andi t1, 0b1000'0000
-  srl t1, 7-1
   sb t1, nmi_pending (r0)
+  ld t0, target_cycle (r0)
+  dadd t0, cycle_balance
+  sd t0, nmi_time (r0)
 
   la t0, (vblank_lines * scanline_pixels - vblank_delay) * ppu_div
   dadd cycle_balance, t0

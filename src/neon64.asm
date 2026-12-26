@@ -244,6 +244,7 @@ include "intcb.asm"
 include "frame.asm"
 
 include "timing.asm"
+include "interrupts.asm"
 include "cpu.asm"
 include "cpu_ppu.asm"
 include "cpu_io.asm"

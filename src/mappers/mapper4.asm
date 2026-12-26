@@ -43,10 +43,9 @@ MMC3ScanlineCounter:
   ls_gp(sb t0, mmc3_scanline_counter)
 // Hit, trigger IRQ
   ls_gp(lbu t1, mmc3_irq_enabled)
-  lbu t0, irq_pending (r0)
   beqz t1,+
-  ori t0, intMapper
-  sb t0, irq_pending (r0)
+  nop
+  irq_raise(intMapper, t0, t1)
 +
   jr ra
   nop
@@ -545,11 +544,9 @@ MMC3IRQReload:
 
 MMC3IRQDisable:
 // Disable IRQ and clear interrupt
-  lbu t0, irq_pending (r0)
-  ls_gp(sb r0, mmc3_irq_enabled)
-  andi t0, 0xff^intMapper
+  irq_clear(intMapper, t0, t1)
   jr ra
-  sb t0, irq_pending (r0)
+  ls_gp(sb r0, mmc3_irq_enabled)
 
 MMC3IRQEnable:
 // cpu_t1 is the address, lsb is 1, so this will serve to write nonzero

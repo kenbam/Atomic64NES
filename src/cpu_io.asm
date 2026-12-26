@@ -226,7 +226,20 @@ io_write_label(0x4013)
   la_gp(ra, APU.WriteDMCSampleLength)
 
 io_write_label(0x4014)
-  daddi cycle_balance, 512 * cpu_div
+// Stops the CPU for 513 cycles, or 514 if it has to wait for an even one
+  ld t0, target_cycle (r0)
+  lli t2, 513 * cpu_div
+  dadd t0, cycle_balance
+  andi t1, t0, cpu_div & (0 - cpu_div)
+  beqz t1,+
+  nop
+  lli t2, 514 * cpu_div
++
+  dadd cycle_balance, t2
+  dadd t0, t2
+  daddi t0, cpu_div
+  sd t0, stolen_until (r0)
+  sd t2, stolen_cycles (r0)
   jal PPU.OAMDMA
   la_gp(ra, io_write_done)
 

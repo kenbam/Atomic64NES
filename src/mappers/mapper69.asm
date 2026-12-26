@@ -121,10 +121,8 @@ CmdIRQHigh:
 
 CmdIRQControl:
 // ack interrupt
-  lbu t0, irq_pending (r0)
+  irq_clear(intMapper, t0, t1)
   ls_gp(sb cpu_t0, sunsoft_irq_control)
-  andi t0, 0xff^intMapper
-  sb t0, irq_pending (r0)
 
   move t0, cpu_t0
 // fall through
@@ -151,11 +149,9 @@ IRQCallback:
   ls_gp(lbu t0, sunsoft_irq_control)
   ls_gp(sh r0, sunsoft_irq_count)
   andi t0, 1 // IRQ enable
-  lbu t1, irq_pending (r0)
   beqz t0,+
-
-  ori t1, intMapper
-  sb t1, irq_pending (r0)
+  nop
+  irq_raise(intMapper, t0, t1)
 +
 // TODO: reschedule? assume for now that the timer will be reset manually
   j Scheduler.FinishTask // tail call

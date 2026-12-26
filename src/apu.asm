@@ -157,10 +157,8 @@ ResetFrameCounter:
   ls_gp(sb r0, apu_frame_counter)
 
 // Reset IRQ
-  lbu t0, irq_pending (r0)
+  irq_clear(intAPUFrame, t0, t1)
   ls_gp(lbu t1, apu_irqs)
-  andi t0, intAPUFrame^0xff
-  sb t0, irq_pending (r0)
   andi t1, 0b1011'1111
   ls_gp(sb t1, apu_irqs)
 
@@ -189,12 +187,9 @@ if {rep_i} == 0 {
 +
 evaluate rep_i({rep_i}+1)
 }
-  lbu t1, irq_pending (r0)
-
 // Clear DMC IRQ
+  irq_clear(intDMC, t1, t2)
   ls_gp(lbu t2, apu_irqs)
-  andi t1, intDMC^0xff
-  sb t1, irq_pending (r0)
   andi t2, 0b0111'1111
   ls_gp(sb t2, apu_irqs)
 
@@ -442,21 +437,13 @@ WriteDMCFlags:
 
 // TODO looping, may need to initiate here if loop turns on?
 
-  lbu t1, irq_pending (r0)
-  ls_gp(lb t2, apu_irqs)
 // Clear IRQ if enabled flag is clear
+  ls_gp(lbu t2, apu_irqs)
   andi t0, cpu_t0, 0b1000'0000
   bnez t0,+
-  andi t1, intDMC^0xff
   andi t2, 0b0111'1111
-  sb t1, irq_pending (r0)
-  j ++
   ls_gp(sb t2, apu_irqs)
-+
-// Set IRQ if active (bit 7, sign) and enabled flag is set (may have just become enabled)
-  bgez t2,+
-  ori t1, intDMC
-  sb t1, irq_pending (r0)
+  irq_clear(intDMC, t1, t2)
 +
 
   ls_gp(lhu t2, apu_dmc_timer)
@@ -590,11 +577,9 @@ scope DMCRead: {
 +
 // IRQ enabled (bit 7, sign)?
   bgez t4,+
+  nop
   ls_gp(sb t3, apu_irqs)
-
-  lbu t1, irq_pending (r0)
-  ori t1, intDMC
-  sb t1, irq_pending (r0)
+  irq_raise(intDMC, t1, t3)
 
 +
   bgez t2,+
@@ -724,7 +709,6 @@ ReadStatus:
 // Returns value in cpu_t1
 
   ls_gp(lw t0, apu_len)
-  lbu t2, irq_pending (r0)
   ls_gp(lhu t3, apu_dmc_length_left)
 
 // Calculate lengths == 0
@@ -755,9 +739,8 @@ ReadStatus:
 +
 
 // Clear IRQ pending, return previous status
+  irq_clear(intAPUFrame, t1, t2)
   ls_gp(lbu t1, apu_irqs)
-  andi t2, intAPUFrame^0xff
-  sb t2, irq_pending (r0)
   or cpu_t1, t1
   andi t1, 0b1011'1111
   ls_gp(sb t1, apu_irqs)
@@ -923,14 +906,12 @@ _4_step_4:
   nop
 
   ls_gp(lbu t1, apu_frame_mode)
-  lbu t0, irq_pending (r0)
   andi t1, 0b0100'0000 // IRQ inhibit
   bnez t1,+
-  ori t0, intAPUFrame
   ls_gp(lbu t1, apu_irqs)
-  sb t0, irq_pending (r0)
   ori t1, 0b0100'0000
   ls_gp(sb t1, apu_irqs)
+  irq_raise(intAPUFrame, t0, t1)
 +
 
   j done

@@ -18,21 +18,10 @@ constant flagI(0x04)
 constant flagZ(0x02)
 constant flagC(0x01)
 
-// pending interrupts
-constant intAPUFrame(0x01)
-constant intMapper(0x02)
-constant intDMC(0x04)
-constant intDelayed(0x80)
-
 begin_low_page()
 
 align_dcache()
 cpu_mpc_base:;    dw 0
-// These two are accessed together as a dh
-interrupt_pending:
-irq_pending:;     db 0
-nmi_pending:;     db 0
-
 cpu_flags:;       db 0
 cpu_stack:;       db 0
 cpu_n_byte:;      db 0
@@ -42,6 +31,7 @@ cpu_c_byte:;      db 0
 align(4)
 // To avoid stack manipulations, or the use of an extra register
 cpu_rw_handler_ra:; dw 0
+dummy_read_address:; dw 0
 
 end_low_page()
 
@@ -104,9 +94,10 @@ FetchOpcode:
 opcode_fetch_lbu:
   lbu cpu_t0, 0 (cpu_mpc)
 
-  bnez t1, TakeInt
+  bnez t1, PollInterrupts
   la_gp(cpu_t1, opcode_table)
-dont_take_int:
+// Enter here with cpu_t0 = opcode and cpu_t1 = opcode_table to skip the check
+ExecuteOpcode:
 
 if {defined LOG_CPU} {
 if 1 != 1 {
@@ -416,6 +407,7 @@ scope addr_rw_abs: {
   addr_fetch_lh_imm(cpu_t1, cpu_t2)
 
 // Cycle 4: Read from effective address
+cycle4:
   sll cpu_t2, 2
   lw t0, cpu_read_map (cpu_t2)
 
@@ -487,8 +479,10 @@ write_back:
   la_gp(ra, FinishCycleAndFetchOpcode)
 
 changed_to_pod:
-// Not sure if it could change to POD, trap just in case
-  syscall 1
+// The first write mapped memory here
+  addu t1, t0, cpu_t1
+  j FinishCycleAndFetchOpcode
+  sb cpu_t0, 0 (t1)
 
 pod:
 // Execute
@@ -642,15 +636,32 @@ addr_w_abs:
 // Cycle 4: Write
   write_abs_no_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
 
+// Only registers notice this read.
+// cpu_t1: low address byte with the index added, cpu_t2: high address byte
+macro indexed_write_dummy_read() {
+  sll t1, cpu_t2, 2
+  lw t0, cpu_read_map (t1)
+  bgez t0,+
+  sll t1, 8-2
+  sw cpu_t1, dummy_read_address (r0)
+  andi t2, cpu_t1, 0xff
+  jalr t0
+  or cpu_t1, t1, t2
+  lw cpu_t1, dummy_read_address (r0)
++
+}
+
 macro addr_w_absxy(evaluate reg) {
 // Cycle 2: Fetch low address byte, increment PC
 // Cycle 3: Fetch high address byte, increment PC
   addr_fetch_lh_imm(cpu_t1, cpu_t2)
 
-// Cycle 4: Read from wrong effective address (TODO?)
+  add cpu_t1, {reg}
+// Cycle 4: Read from an address without the carry
+  indexed_write_dummy_read()
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
-  add cpu_t1, {reg}
+  nop
 
 // Cycle 5: Write
   write_abs_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
@@ -690,8 +701,8 @@ addr_w_iy:
   bgezal cycle_balance, Scheduler.YieldFromCPU
   add cpu_t1, cpu_y
 
-// Cycle 5: Read from wrong effective address
-  // TODO
+// Cycle 5: Read from an address without the carry
+  indexed_write_dummy_read()
 
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
@@ -965,17 +976,12 @@ ex_php:
   j FinishCycleAndFetchOpcode
   sb cpu_t0, cpu_stack (r0)
 
+// The caller stores {flags} in cpu_flags.
 // clobbers t0 and t1, stack pointer is in cpu_t0
-macro pull_flags() {
+macro pull_flags(evaluate flags) {
   lbu t0, nes_ram + 0x100 (cpu_t0)
 // Delay slot?
 
-// TODO as with ex_sei and ex_cli this should probably interface with the scheduler,
-// unless we're always expecting interrupts?
-
-  andi t1, t0, flagV|flagB|flagD|flagI
-  ori t1, flag1
-  sb t1, cpu_flags (r0)
   andi t1, t0, flagC
   sb t1, cpu_c_byte (r0)
 
@@ -986,6 +992,9 @@ macro pull_flags() {
 // flagN is 0x80, this will make signed cpu_z_byte negative if set
   andi t1, t0, flagN
   sb t1, cpu_n_byte (r0)
+
+  andi {flags}, t0, flagV|flagD|flagI
+  ori {flags}, flag1
 }
 
 ex_plp:
@@ -999,9 +1008,25 @@ ex_plp:
   daddi cycle_balance, cpu_div * 2
 // Cycle 4: Pull P
 
-  pull_flags()
-  j FinishCycleAndFetchOpcode
+  pull_flags(cpu_t1)
   sb cpu_t0, cpu_stack (r0)
+  j ChangeFlagsAndFetchOpcode
+  move cpu_t0, cpu_t1
+
+// For CLI, SEI and PLP. The CPU decides about an interrupt before the I flag changes.
+// cpu_t0: new flags
+ChangeFlagsAndFetchOpcode:
+  daddi cycle_balance, cpu_div
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  nop
+  lhu t1, interrupt_pending (r0)
+  sb cpu_t0, cpu_flags (r0)
+  irq_mask_changed(cpu_t0, t0, t2)
+  lbu cpu_t0, 0 (cpu_mpc)
+  beqz t1, ExecuteOpcode
+  la_gp(cpu_t1, opcode_table)
+  j PollInterrupts
+  nop
 
 ex_pha:
 // cpu_t0: cpu_stack
@@ -1044,7 +1069,9 @@ ex_rti:
   andi cpu_t0, 0xff
 
 // Cycle 4: Pull flags, increment S
-  pull_flags()
+  pull_flags(t2)
+  sb t2, cpu_flags (r0)
+  irq_mask_changed(t2, t0, t1)
   addi cpu_t0, 1
   andi cpu_t0, 0xff
 
@@ -1288,8 +1315,24 @@ ex_taken_branch:
 // If we're still on the same page, no need to remap PC
   xor cpu_t1, cpu_t2
   andi t0, cpu_t1, 0xff00
-  beqz t0, FetchOpcode
+  bnez t0, branch_to_other_page
   addu cpu_mpc, cpu_t0
+
+// A taken branch within a page decides about interrupts one cycle earlier.
+  lhu t1, interrupt_pending (r0)
+  lbu cpu_t0, 0 (cpu_mpc)
+  bnez t1, PollInterruptsAfterBranch
+  la_gp(cpu_t1, opcode_table)
+
+  addi cpu_mpc, 1
+  daddi cycle_balance, cpu_div
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  sll cpu_t0, 3
+  addu cpu_t0, cpu_t1
+  jr cpu_t0
+  nop
+
+branch_to_other_page:
 
 // Cycle 4: Fetch opcode of wrong next inst (WONTFIX), fix PCH
 // TODO: There's probably no need to remap the PC here, either
@@ -1312,19 +1355,13 @@ ex_sec:
 
 ex_cli:
 // cpu_t0: cpu_flags
-// TODO: This should interface with the scheduler?
-// load delay slot?
+  j ChangeFlagsAndFetchOpcode
   andi cpu_t0, flagI^0xff
-  j FinishCycleAndFetchOpcode
-  sb cpu_t0, cpu_flags (r0)
 
 ex_sei:
 // cpu_t0: cpu_flags
-// TODO: This should interface with the scheduler?
-// load delay slot?
+  j ChangeFlagsAndFetchOpcode
   ori cpu_t0, flagI
-  j FinishCycleAndFetchOpcode
-  sb cpu_t0, cpu_flags (r0)
 
 ex_cld:
 // cpu_t0: cpu_flags
@@ -1365,47 +1402,9 @@ addr_rw_ix:
 // Cycle 5: Fetch effective address high
   addr_fetch_ix(cpu_t1, cpu_t2)
 
-// Cycle 6: Read from effective address
-  sll cpu_t2, 2
-  lw t0, cpu_read_map (cpu_t2)
-  sll cpu_t2, 8-2
-  or cpu_t1, cpu_t2
-  move cpu_t2, cpu_t1
-
-  bgez t0,+
-  add t1, t0, cpu_t1
-
-// TODO implement for read/write handlers
-  syscall 1
-+
-  lbu cpu_t1, 0 (t1)
-
-// Cycle 7: Write the value back to effective address (TODO),
-// do the operation
-
-// Execute
-  jalr cpu_t0
-  move a0, cpu_t1
-
-  daddi cycle_balance, cpu_div * 2
-  bgezal cycle_balance, Scheduler.YieldFromCPU
-  move cpu_t0, a0
-
-// Cycle 8: Write the new value
-  move cpu_t1, cpu_t2
-
-  andi t1, cpu_t1, 0xff00
-  srl t1, 8-2
-  lw t0, cpu_write_map (t1)
-
-  bgez t0,+
-  add t1, t0, cpu_t1
-
-// TODO implement for read/write handlers
-  syscall 1
-+
-  j FinishCycleAndFetchOpcode
-  sb cpu_t0, 0 (t1)
+// Cycles 6 to 8: Read, write back, write
+  j addr_rw_abs.cycle4
+  nop
 
 addr_rw_iy:
 // Cycle 2: Fetch pointer address, increment PC
@@ -1425,82 +1424,33 @@ addr_rw_iy:
   bgezal cycle_balance, Scheduler.YieldFromCPU
   add cpu_t1, cpu_y
 
-// Cycle 5: Read from wrong effective address (TODO)
-  daddi cycle_balance, cpu_div
-  bgezal cycle_balance, Scheduler.YieldFromCPU
-  nop
-
-// Cycle 6: Read from effective address
-  sll cpu_t2, 8
-  add cpu_t2, cpu_t1
-  andi cpu_t2, 0xffff
-  andi t2, cpu_t2, 0xff00
-  srl t2, 8-2
-
-  lw t0, cpu_read_map (t2)
-
-  bgez t0,+
-  add t1, t0, cpu_t2
-
-// TODO implement for read/write handlers
-  syscall 1
-+
-  lbu cpu_t1, 0 (t1)
-
-  daddi cycle_balance, cpu_div
-  bgezal cycle_balance, Scheduler.YieldFromCPU
-  nop
-
-// Cycle 7: Write back (TODO), execute
-  jalr cpu_t0
-  move a0, cpu_t1
-
-  daddi cycle_balance, cpu_div
-  bgezal cycle_balance, Scheduler.YieldFromCPU
-  move cpu_t0, a0
-
-// Cycle 8: Write new value
-  move cpu_t1, cpu_t2
-
-  andi t1, cpu_t1, 0xff00
-  srl t1, 8-2
-  lw t0, cpu_write_map (t1)
-
-  bgez t0,+
-  add t1, t0, cpu_t1
-
-// TODO implement for read/write handlers
-  syscall 1
-+
-  j FinishCycleAndFetchOpcode
-  sb cpu_t0, 0 (t1)
+// Cycles 5 to 8: Read without the carry, read, write back, write
+  j addr_rw_absx.cycle4
+  move t1, cpu_t1
 
 // SHY aka SYA
 // SHX aka SXA
 addr_w_shxy:
-// Cycle 2: Fetch low address byte, increment PC
-// Cycle 3: Fetch high address byte, increment PC
+// cpu_t0 has X or Y to store. The other one is the index.
   addr_fetch_lh_imm(cpu_t1, cpu_t2)
-
-// Cycle 4: Read from wrong effective address (TODO?)
-// cpu_t0 has X or Y to use for the AND. XOR swap to the other one.
   xor t0, cpu_x, cpu_y
   xor t0, cpu_t0
 
-  sll cpu_t2, 8
-  add cpu_t1, cpu_t2
+// These store {value} & (high address byte + 1). If the index crosses a page,
+// the stored value is also the high address byte.
+// cpu_t0: value, cpu_t1: low address byte, cpu_t2: high address byte, t0: index
+sh_write:
   add cpu_t1, t0
-
-  daddi cycle_balance, cpu_div
-  bgezal cycle_balance, Scheduler.YieldFromCPU
-  andi cpu_t1, 0xffff // not needed?
-
-// Cycle 5: Write
-  srl t0, cpu_t1, 8
-  addi t0, 1
-  and cpu_t0, t0
+  addi t1, cpu_t2, 1
+  and cpu_t0, t1
+  andi t1, cpu_t1, 0x100
+  beqz t1,+
   andi cpu_t1, 0xff
   move cpu_t2, cpu_t0
++
+  daddi cycle_balance, cpu_div
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  nop
 
   write_abs_no_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
 
@@ -1556,16 +1506,19 @@ ex_axs:
   andi cpu_x, 0xff
 
 ex_xaa:
+// The first term differs from chip to chip
+  ori cpu_acc, 0xee
+  and cpu_acc, cpu_x
   j finish_acc_r
-  andi cpu_acc, cpu_x, cpu_t1
+  and cpu_acc, cpu_t1
 
 // LAS aka LAR
 ex_las:
-// TODO untested besides timing
-  and cpu_stack, cpu_t1
-  move cpu_x, cpu_stack
+  lbu cpu_acc, cpu_stack (r0)
+  and cpu_acc, cpu_t1
+  move cpu_x, cpu_acc
   j finish_acc_r
-  move cpu_acc, cpu_stack
+  sb cpu_acc, cpu_stack (r0)
 
 // RMW execute
 ex_slo:
@@ -1695,18 +1648,26 @@ ex_dcp:
 
 // AHX aka SHA aka AXA
 ex_ahx_iy:
-// TODO, only implemented for a timing test
-  addiu cpu_mpc, 1
-  j TestNextCycleAndFetchOpcode
-  daddiu cycle_balance, cpu_div * 5
+  addr_fetch_imm(cpu_t2)
+  lbu cpu_t1, nes_ram (cpu_t2)
+  addi cpu_t2, 1
+  andi cpu_t2, 0xff
+  lbu cpu_t2, nes_ram (cpu_t2)
+  daddi cycle_balance, cpu_div * 2
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  and cpu_t0, cpu_acc, cpu_x
+  j sh_write
+  move t0, cpu_y
 
-ex_ahx_absy:
 // TAS aka SHS
 ex_tas:
-// TODO, only implemented for a timing test
-  addiu cpu_mpc, 2
-  j TestNextCycleAndFetchOpcode
-  daddiu cycle_balance, cpu_div * 4
+  and t0, cpu_acc, cpu_x
+  sb t0, cpu_stack (r0)
+ex_ahx_absy:
+  addr_fetch_lh_imm(cpu_t1, cpu_t2)
+  and cpu_t0, cpu_acc, cpu_x
+  j sh_write
+  move t0, cpu_y
 }
 
 print "CPU kernel is ", pc() - FinishCycleAndFetchOpcode, " bytes \n"
@@ -1834,7 +1795,9 @@ scope InitCPU: {
   sb r0, cpu_z_byte (r0)
   sb r0, cpu_c_byte (r0)
 
-  sh r0, interrupt_pending(r0)
+  sh r0, interrupt_pending (r0)
+  sb r0, irq_pending (r0)
+  sd r0, stolen_until (r0)
 
 // Begin running task
 
@@ -1859,9 +1822,10 @@ ResetCPU:
   j SetPC
   lbu a1, 1(t0)
 
-macro take_interrupt(vector, setI, setB) {
-// TODO may need to interface with scheduler?
-// Cycle 1, 2: ??
+// Takes 7 cycles for IRQ and NMI, 6 for BRK whose opcode is already fetched.
+macro take_interrupt(evaluate vector, evaluate is_brk) {
+  lbu cpu_t0, cpu_stack (r0)
+// Cycle 1, 2: Fetch opcode and operand, ignored
 // Cycle 3: Push high PC, decrement S
 
   lw t0, cpu_mpc_base (r0)
@@ -1887,17 +1851,13 @@ macro take_interrupt(vector, setI, setB) {
   lb t1, cpu_n_byte (r0)
   ori t0, flagZ
 +
-
-if {setI} == 1 {
   ori t2, flagI
-}
-
   bgez t1,+
   sb t2, cpu_flags (r0)
   ori t0, flagN
 +
 
-if {setB} == 1 {
+if {is_brk} == 1 {
   ori t0, flagB
 }
 
@@ -1906,59 +1866,85 @@ if {setB} == 1 {
   addi cpu_t0, -1
   andi cpu_t0, 0xff
   sb cpu_t0, cpu_stack (r0)
-  
-// Cycle 6, 7: Fetch PC from vector
-  lw t0, cpu_read_map + 0xff * 4 (r0)
-  lli t1, {vector}
-  addu t0, t1
-  lbu a0, 0(t0)
-  lbu a1, 1(t0)
+  sb r0, irq_active (r0)
 
-  j SetPC
-  la_gp(ra, TestNextCycleAndFetchOpcode)
+  daddi cycle_balance, cpu_div * (5 - {is_brk})
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  nop
+
+if {vector} == 0xfffa {
+  j FetchVector
+  lli t1, {vector}
+} else {
+  j FetchIRQVector
+  nop
 }
+}
+
+// An NMI that arrives until here takes over the vector of BRK or IRQ.
+FetchIRQVector:
+  lbu t0, nmi_pending (r0)
+  lli t1, 0xfffe
+  beqz t0, FetchVector
+  nop
+  sb r0, nmi_pending (r0)
+  lli t1, 0xfffa
+
+// Cycle 6, 7: Fetch PC from vector
+// t1: address of the vector
+FetchVector:
+  lw t0, cpu_read_map + 0xff * 4 (r0)
+  addu t0, t1
+  lbu a0, 0 (t0)
+  jal SetPC
+  lbu a1, 1 (t0)
+
+  daddi cycle_balance, cpu_div * 2
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  nop
+
+// The first instruction of the handler always runs
+  lbu cpu_t0, 0 (cpu_mpc)
+  j ExecuteOpcode
+  la_gp(cpu_t1, opcode_table)
 
 // TODO these shouldn't be with the cold data
 TakeBRK:
-  daddi cycle_balance, cpu_div * 6
   addi cpu_mpc, 1
+  take_interrupt(0xfffe, 1)
 
-  take_interrupt(0xfffe, 1, 1)
+// Entered in place of ExecuteOpcode when something is pending.
+// cpu_t0: opcode, cpu_t1: opcode_table
+// t1: interrupt_pending
+PollInterruptsAfterBranch:
+  ld t3, target_cycle (r0)
+  daddi t3, -cpu_div * 2
+  j PollInterruptsAt
+  dadd t3, cycle_balance
 
-TakeInt:
-  lbu t0, nmi_pending (r0)
-  lb t1, irq_pending (r0)
-  lbu t2, cpu_flags (r0)
+PollInterrupts:
+  ld t3, target_cycle (r0)
+  ld t4, stolen_until (r0)
+  dadd t3, cycle_balance
+  bne t3, t4, PollInterruptsAt
+  daddi t3, -cpu_div
+  ld t4, stolen_cycles (r0)
+  dsub t3, t4
 
-  beqz t0,+
-// Decrement nmi_pending to delay by one instruction also clear once NMI
-// is taken.
-  subiu t0, 1
-  beqz t0, TakeNMI
-  sb t0, nmi_pending (r0)
-
-+
-  andi t2, flagI
-
+// t3: start of the last cycle
+PollInterruptsAt:
+  andi t2, t1, 0xff
   beqz t2,+
-  andi t3, t1, 0x7f
-// Interrupt is currently masked
-  j dont_take_int
-  sb t3, irq_pending (r0)
+  srl t1, 8
+  ld t4, nmi_time (r0)
+  dsub t4, t3
+  bltz t4, TakeNMI
 +
-
-  bnez t3,+
+  ld t4, irq_time (r0)
+  beqz t1, ExecuteOpcode
+  dsub t4, t3
+  bgez t4, ExecuteOpcode
   nop
-// There wasn't anything left pending, clear intDelayed
-  j dont_take_int
-  sb r0, irq_pending (r0)
-+
-
-  bltz t1, TakeIRQ
-// Set flag to interrupt next instr
-  ori t1, 0x80
-  j dont_take_int
-  sb t1, irq_pending (r0)
 
 TakeIRQ:
 if {defined LOG_CPU} || {defined LOG_IRQ} {
@@ -1971,10 +1957,7 @@ if {defined LOG_CPU} || {defined LOG_IRQ} {
   jal NewlineAndFlushDebug
   nop
 }
-  lbu cpu_t0, cpu_stack (r0)
-  daddi cycle_balance, cpu_div * 7
-
-  take_interrupt(0xfffe, 1, 0)
+  take_interrupt(0xfffe, 0)
 
 TakeNMI:
 if {defined LOG_CPU} || {defined LOG_IRQ} {
@@ -1987,12 +1970,8 @@ if {defined LOG_CPU} || {defined LOG_IRQ} {
   jal NewlineAndFlushDebug
   nop
 }
-  lbu cpu_t0, cpu_stack (r0)
-
-  daddi cycle_balance, cpu_div * 7
-
-  take_interrupt(0xfffa, 1, 0)
-
+  sb r0, nmi_pending (r0)
+  take_interrupt(0xfffa, 0)
 
 // cpu_t0 = opcode
 handle_bad_opcode:

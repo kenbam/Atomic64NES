@@ -282,12 +282,14 @@ WriteCtrl:
   beqz t1,+
   sb cpu_t0, ppu_ctrl (r0)
 
-// NMI flag changed, set nmi_pending if newly enabled
+// NMI flag changed, raise NMI if newly enabled during vblank
   lbu t1, ppu_status (r0)
   and t0, cpu_t0, t1
   andi t0, 0b1000'0000
+  ld t1, target_cycle (r0)
   beqz t0,+
-  srl t0, 7-1
+  dadd t1, cycle_balance
+  sd t1, nmi_time (r0)
   sb t0, nmi_pending (r0)
 +
   jr ra

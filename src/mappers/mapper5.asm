@@ -592,8 +592,7 @@ Read52:
 
 ReadIRQ:
   lbu t0, irq_pending (r0)
-  andi t1, t0, 0xff^intMapper
-  sb t1, irq_pending (r0)
+  irq_clear(intMapper, t1, t2)
   andi t0, intMapper
   beqz t0,+
   ls_gp(lbu cpu_t1, mmc5_in_frame)
@@ -635,11 +634,9 @@ ScanlineCounter:
 
 // in-frame becomes true:
 // init scanline counter, set in-frame, clear pending IRQ
-  lbu t1, irq_pending (r0)
+  irq_clear(intMapper, t0, t1)
   lli t0, 0b0100'0000
   ls_gp(sb t0, mmc5_in_frame)
-  andi t1, 0xff^intMapper
-  sb t1, irq_pending (r0)
   j Scheduler.FinishTask
   ls_gp(sb r0, mmc5_cur_scanline)
 +
@@ -650,9 +647,8 @@ ScanlineCounter:
   beqz t2,+
   ls_gp(sb t0, mmc5_cur_scanline)
   bne t0, t1,+
-  lbu t0, irq_pending (r0)
-  ori t0, intMapper
-  sb t0, irq_pending (r0)
+  nop
+  irq_raise(intMapper, t0, t1)
 +
 
   j Scheduler.FinishTask
@@ -660,11 +656,9 @@ ScanlineCounter:
 
 ClearInFrameAndIRQ:
 // clear in-frame, clear pending IRQ
-  lbu t0, irq_pending (r0)
-  ls_gp(sb r0, mmc5_in_frame)
-  andi t0, 0xff^intMapper
+  irq_clear(intMapper, t0, t1)
   jr ra
-  sb t0, irq_pending (r0)
+  ls_gp(sb r0, mmc5_in_frame)
 
 WriteScanlineCompare:
   jr ra

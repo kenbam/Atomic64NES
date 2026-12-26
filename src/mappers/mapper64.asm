@@ -273,11 +273,9 @@ WriteIRQ_E:
   bnez t1, IrqEnable
   nop
 IrqAck:
-  lbu t1, irq_pending (r0)
-  ls_gp(sb r0, rambo_irq_enabled)
-  andi t1, 0xff^intMapper
+  irq_clear(intMapper, t0, t1)
   jr ra
-  sb t1, irq_pending (r0)
+  ls_gp(sb r0, rambo_irq_enabled)
 IrqEnable:
   lli t0, 1
   jr ra
@@ -319,10 +317,9 @@ ScanlineCounter:
 // hit zero
 // IRQ if enabled
   ls_gp(lbu t1, rambo_irq_enabled)
-  lbu t2, irq_pending (r0)
   beqz t1,+
-  ori t2, intMapper
-  sb t2, irq_pending (r0)
+  nop
+  irq_raise(intMapper, t0, t1)
 +
 // still counting
   jr ra

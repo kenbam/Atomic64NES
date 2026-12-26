@@ -81,18 +81,14 @@ WriteIRQLow:
 // TODO do we need to account for how this changes?
 
 // ack interrupt
-  lbu t0, irq_pending (r0)
-  andi t0, 0xff^intMapper
-  sb t0, irq_pending (r0)
+  irq_clear(intMapper, t0, t1)
 
   jr ra
   ls_gp(sb cpu_t0, namco163_irq_low)
 
 WriteIRQHigh:
 // ack interrupt
-  lbu t0, irq_pending (r0)
-  andi t0, 0xff^intMapper
-  sb t0, irq_pending (r0)
+  irq_clear(intMapper, t0, t1)
 
   andi t0, cpu_t0, 0x80
   beqz t0,+
@@ -118,11 +114,10 @@ WriteIRQHigh:
 IRQCallback:
 // TODO should the counter be disabled when triggered?
   ls_gp(lbu t1, namco163_irq_high)
-  lbu t0, irq_pending (r0)
   andi t1, 0x80
   beqz t1,+
-  ori t0, intMapper
-  sb t0, irq_pending (r0)
+  nop
+  irq_raise(intMapper, t0, t1)
 +
   j Scheduler.FinishTask
   nop
