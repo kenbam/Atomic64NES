@@ -5,7 +5,7 @@ LIST has one test per line: file, region (ntsc or pal), frames, way to read the 
 Ways: auto (status byte at $6000, or words on the screen), look (only a picture and its hash).
 Writes OUT_DIR/matrix.txt, one line per test, and a folder per test with log and picture.
 """
-import argparse, concurrent.futures, hashlib, os, re, shutil, signal, subprocess, time
+import re, argparse, concurrent.futures, hashlib, os, re, shutil, signal, subprocess, time
 
 p = argparse.ArgumentParser()
 p.add_argument('core'); p.add_argument('sym'); p.add_argument('tests'); p.add_argument('out'); p.add_argument('list')
@@ -49,8 +49,10 @@ def screen(log):
     return re.sub(r'\s+', ' ', ' '.join(lines)).strip()
 
 def wait_for_room():
-    """Waits until the load is below MAX_LOAD. Stops when less than MIN_FREE_GB of disk is left."""
-    while os.getloadavg()[0] >= float(os.environ.get('MAX_LOAD', '20')): time.sleep(10)
+    """Waits until the load is below MAX_LOAD and the command ROOM_CHECK, if there is one, succeeds.
+    Stops when less than MIN_FREE_GB of disk is left."""
+    check = os.environ.get('ROOM_CHECK', 'true')
+    while os.getloadavg()[0] >= float(os.environ.get('MAX_LOAD', '20')) or subprocess.call(check, shell=True): time.sleep(5)
     if shutil.disk_usage(a.out).free < float(os.environ.get('MIN_FREE_GB', '4')) * 1e9: raise SystemExit('disk is nearly full')
 
 def run(test):
@@ -110,7 +112,7 @@ def run(test):
 tests = []
 for line in open(a.list):
     f = line.rstrip('\n').split('\t')
-    if len(f) == 4 and not line.startswith('#') and a.k in f[0]: tests.append(f)
+    if len(f) == 4 and not line.startswith('#') and re.search(a.k, f[0]): tests.append(f)
 os.makedirs(a.out, exist_ok=True)
 with concurrent.futures.ThreadPoolExecutor(a.j) as pool: lines = list(pool.map(run, tests))
 with open(os.path.join(a.out, 'matrix.txt'), 'w') as f: f.write('\n'.join(lines) + '\n')
