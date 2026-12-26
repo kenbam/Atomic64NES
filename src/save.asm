@@ -1,11 +1,4 @@
-// Save data
-
-constant sram_save_cart_addr(sram_cart_addr + 0x8000 + 0x8000)
-constant sram_save_header_size(8)
-constant sram_save_footer_size(8)
-constant sram_save_header_cart_addr(sram_save_cart_addr)
-constant sram_save_data_cart_addr(sram_save_cart_addr + sram_save_header_size)
-constant sram_save_footer_cart_addr(sram_save_data_cart_addr + nes_extra_ram_size)
+// Loading and saving the cartridge RAM. Constants and variables are in save_data.asm.
 
 // This only happens once at boot, before the scheduler gets going,
 // so it is simpler to read synchronously.
@@ -20,9 +13,44 @@ scope LoadExtraRAMFromSRAM: {
   addi sp, 8
   sw ra, -8 (sp)
 
+  ls_gp(sw r0, save_show)   // and the three flags after it
+  ls_gp(sb r0, save_recovered)
   jal PI.SetSRAMTiming
   nop
 
+// Was writing the first copy interrupted?
+  la a0, second_save_state_cart_addr
+  la a1, second_save_hash
+  cache data_hit_invalidate, 0 (a1)
+  jal PI.ReadSync
+  lli a2, 16
+  ls_gp(ld t0, second_save_state)
+  lli t1, second_save_in_use >> 16
+  dsll t1, 16
+  ori t1, second_save_in_use & 0xffff
+  bne t0, t1, first_copy
+  nop
+
+  ls_gp(lw t0, save_ram_8k_addr)
+  lli t1, nes_extra_ram_size/DCACHE_LINE
+-
+  cache data_hit_invalidate, 0 (t0)
+  addi t1, -1
+  bnez t1,-
+  addi t0, DCACHE_LINE
+  la a0, second_save_cart_addr
+  ls_gp(lw a1, save_ram_8k_addr)
+  jal PI.ReadSync
+  lli a2, nes_extra_ram_size
+  ls_gp(lw a0, save_ram_8k_addr)
+  save_hash(nes_extra_ram_size)
+  ls_gp(ld t0, second_save_hash)
+  bne t0, v1, first_copy
+  lli t0, 1
+  j end
+  ls_gp(sb t0, save_recovered)
+
+first_copy:
 // Read header
   la a0, sram_save_header_cart_addr
   la a1, nes_extra_ram_save_verify
@@ -73,6 +101,17 @@ end:
 
 // This happens while the game is running, so it is broken into async steps.
 scope SaveExtraRAMToSRAM: {
+// The menu starts here
+  lli t0, 1
+  ls_gp(lbu t1, save_busy)
+  ls_gp(sb t0, save_show)
+  beqz t1, start
+  nop
+  jr ra
+  ls_gp(sb t0, save_again)
+
+// Saving without being asked starts here
+start:
   ls_gp(lw t0, save_ram_8k_addr)
   bnez t0,+
   nop
@@ -82,6 +121,10 @@ scope SaveExtraRAMToSRAM: {
 
   addi sp, 8
   sw ra, -8 (sp)
+
+  lli t0, 1
+  ls_gp(sb t0, save_busy)
+  ls_gp(sb r0, save_again)
 
 // Make a copy
   lli t0, nes_extra_ram_size
@@ -100,19 +143,78 @@ scope SaveExtraRAMToSRAM: {
   bnez t0,-
   addi t2, 16
 
+  la a0, nes_extra_ram_save_copy
+  save_hash(nes_extra_ram_size)
+  ls_gp(sd v1, second_save_hash)
+  la t0, second_save_in_use
+  ls_gp(sd t0, second_save_state)
+  la t0, second_save_hash
+  cache data_hit_write_back, 0 (t0)
+
   jal PI.SetSRAMTiming
   nop
 
-// Write header
+  lw ra, -8 (sp)
+  addi sp, -8
+
+  ls_gp(lbu t0, save_recovered)
+  bnez t0, write_header     // the second copy is the only good one
+  ls_gp(sb r0, save_recovered)
+
+// Write the second copy
+  la a0, second_save_cart_addr
+  la a1, nes_extra_ram_save_copy
+  lli a2, nes_extra_ram_size
+// Tail call
+  la a3, write_state
+  j PI.WriteAsync
+  nop
+
+write_state:
+  la a0, second_save_state_cart_addr
+  la a1, second_save_hash
+  lli a2, 16
+// Tail call
+  la a3, read_second
+  j PI.WriteAsync
+  nop
+
+// Read it back, which also shows whether there is any memory for saves
+read_second:
+  la a0, second_save_cart_addr
+  la a3, check_second
+  j read_back
+  nop
+
+check_second:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal compare
+  nop
+  lw ra, -8 (sp)
+  bnez v1, failed
+  addi sp, -8
+
+  la t0, write_header
+  ls_gp(sw t0, save_next_step)
+  lli t0, save_step_pause
+  ls_gp(sb t0, save_step_wait)
+
+  ls_gp(lbu t0, save_show)
+// Tail call
+  bnez t0, ShowSaveSuccess
+  ls_gp(sb r0, save_show)
+  jr ra
+  nop
+
+write_header:
   la a0, sram_save_header_cart_addr
   la_gp(a1, sram_save_header)
   lli a2, sram_save_header_size
-  jal PI.WriteAsync
-  la_gp(a3, write_footer)
-
-  lw ra, -8 (sp)
-  jr ra
-  addi sp, -8
+// Tail call
+  la a3, write_footer
+  j PI.WriteAsync
+  nop
 
 write_footer:
 // Write footer
@@ -120,8 +222,9 @@ write_footer:
   la_gp(a1, sram_save_footer)
   lli a2, sram_save_footer_size
 // Tail call
+  la a3, read_header
   j PI.WriteAsync
-  la_gp(a3, read_header)
+  nop
 
 read_header:
 // Read back header
@@ -130,8 +233,9 @@ read_header:
   cache data_hit_invalidate, 0 (a1)
   lli a2, sram_save_header_size
 // Tail call
+  la a3, write_data
   j PI.ReadAsync
-  la_gp(a3, write_data)
+  nop
 
 write_data:
 // Check header
@@ -139,7 +243,7 @@ write_data:
   la t3, nes_extra_ram_save_verify
   ld t1, 0 (t3)
 // Tail call
-  bne t0, t1, ShowSaveError
+  bne t0, t1, failed
   nop
 
 // Write save data
@@ -147,11 +251,14 @@ write_data:
   la a1, nes_extra_ram_save_copy
   lli a2, nes_extra_ram_size
 // Tail call
+  la a3, read_data
   j PI.WriteAsync
-  la_gp(a3, read_data)
+  nop
 
 read_data:
-// Read back save data
+  la a0, sram_save_data_cart_addr
+  la a3, check_data
+read_back:
   la t0, nes_extra_ram_save_verify
   lli t1, nes_extra_ram_size/DCACHE_LINE
 -
@@ -160,31 +267,39 @@ read_data:
   bnez t1,-
   addi t0, DCACHE_LINE
 
-  la a0, sram_save_data_cart_addr
   la a1, nes_extra_ram_save_verify
   lli a2, nes_extra_ram_size
 // Tail call
   j PI.ReadAsync
-  la_gp(a3, check_data)
+  nop
 
-check_data:
-// Verify data
+// Returns 0 in v1 if what was read is what was written
+compare:
   la t0, nes_extra_ram_save_copy
   la t1, nes_extra_ram_save_verify
   lli t2, nes_extra_ram_size
-
 -
   ld t3, 0 (t0)
   addi t0, 8
   ld t4, 0 (t1)
   addi t1, 8
-
-// Tail call
-  bne t3, t4, ShowSaveError
+  bne t3, t4, compare_done
+  lli v1, 1
   addi t2, -8
-
   bnez t2,-
+  lli v1, 0
+compare_done:
+  jr ra
   nop
+
+check_data:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal compare
+  nop
+  lw ra, -8 (sp)
+  bnez v1, failed
+  addi sp, -8
 
 // Read footer
   la a0, sram_save_footer_cart_addr
@@ -192,19 +307,54 @@ check_data:
   cache data_hit_invalidate, 0 (a1)
   lli a2, sram_save_footer_size
 // Tail call
+  la a3, check_footer
   j PI.ReadAsync
-  la_gp(a3, check_footer)
+  nop
 
 check_footer:
   ls_gp(ld t0, sram_save_footer)
   la t3, nes_extra_ram_save_verify
   ld t1, 0 (t3)
 // Tail call
-  bne t0, t1, ShowSaveError
+  bne t0, t1, failed
   nop
 
+  la t0, clear_state
+  ls_gp(sw t0, save_next_step)
+  lli t0, save_step_pause
+  jr ra
+  ls_gp(sb t0, save_step_wait)
+
+// The second copy is not needed any more
+clear_state:
+  ls_gp(sd r0, second_save_state)
+  la a1, second_save_hash
+  cache data_hit_write_back, 0 (a1)
+  la a0, second_save_state_cart_addr
+  lli a2, 16
 // Tail call
-  j ShowSaveSuccess
+  la a3, finished
+  j PI.WriteAsync
+  nop
+
+finished:
+  ls_gp(sb r0, save_busy)
+  ls_gp(sb r0, save_failed)
+  ls_gp(lbu t0, save_again)
+  bnez t0, start
+  nop
+  jr ra
+  nop
+
+failed:
+  lli t1, 1
+  ls_gp(sb t1, save_failed)
+  ls_gp(sb r0, save_busy)
+  ls_gp(lbu t0, save_show)
+// Tail call
+  bnez t0, ShowSaveError
+  ls_gp(sb r0, save_show)
+  jr ra
   nop
 }
 
@@ -218,7 +368,7 @@ ShowSaveSuccess:
   jal Menu.StartBuild
   nop
 
-  la_gp(t0, SaveSuccessHeader)
+  la t0, SaveSuccessHeader
   ls_gp(sw t0, menu_header_proc)
 
   jal Menu.AddItem
@@ -241,7 +391,7 @@ ShowSaveError:
   jal Menu.StartBuild
   nop
 
-  la_gp(t0, SaveErrorHeader)
+  la t0, SaveErrorHeader
   ls_gp(sw t0, menu_header_proc)
 
   jal Menu.AddItem
@@ -256,24 +406,17 @@ ShowSaveError:
 
 SaveErrorHeader:
 // Tail call
+  la a0, save_error_msg
   j PrintStr0
-  la_gp(a0, save_error_msg)
+  nop
 
 SaveSuccessHeader:
 // Tail call
+  la a0, save_success_header_msg
   j PrintStr0
-  la_gp(a0, save_success_header_msg)
+  nop
 
 save_success_header_msg:
   db " Save ok!       \n",0
 save_error_msg:
   db " Save failed    \n",0
-
-// This header/footer format follows Visor's "Neon64 with Savestates" 0.3c,
-// though savestates themselves are not yet supported.
-align_dcache()
-sram_save_header:
-  dw 0x79783B4A, 0x985626E0
-sram_save_footer:
-  dw 0x0BDFD303, 0x4579BC39
-align_dcache()

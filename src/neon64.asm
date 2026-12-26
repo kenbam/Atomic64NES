@@ -134,6 +134,9 @@ if {defined LAB} {
   jal Joy.Init
   nop
 
+  jal LoadSaveCode
+  nop
+
   jal LoadROM
   nop
 
@@ -264,8 +267,26 @@ include "apu.asm"
 
 include "rom.asm"
 include "menu.asm"
-include "save.asm"
+include "save_data.asm"
 include "lib/debug_print.asm"
+
+// Code that runs rarely, loaded once
+pushvar base
+base 0x8007'0000
+begin_overlay_region(save_overlay)
+begin_overlay(save)
+include "save.asm"
+include "autosave.asm"
+end_overlay()
+pullvar base
+
+LoadSaveCode:
+  addi sp, 8
+  sw ra, -8 (sp)
+  load_overlay_from_rom(save_overlay, save)
+  lw ra, -8 (sp)
+  jr ra
+  addi sp, -8
 
 if {defined LAB} {
 include "lab_data.asm"

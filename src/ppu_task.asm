@@ -17,6 +17,11 @@ scope FrameLoop: {
   jal Palette.StartFrame
   nop
 
+if !{defined LAB} {
+  jal AutoSave.Frame
+  nop
+}
+
   ls_gp(lw t0, ppu_frame_count)
   addi t0, 1
   ls_gp(sw t0, ppu_frame_count)

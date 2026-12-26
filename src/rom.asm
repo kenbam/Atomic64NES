@@ -379,6 +379,8 @@ mapper_ok:
   jal LoadExtraRAMFromSRAM
   nop
 +
+  jal AutoSave.Init
+  nop
   
   lw ra, -8(sp)
   jr ra
