@@ -17,7 +17,7 @@ constant pal_fg_tmem(0x800+0x20*2*4)
 
   Sync_Pipe
 
-  Set_Scissor 0<<2,0<<2, 0,0, (width-1)<<2,(height-1)<<2 // Set Scissor: XH 0.0,YH 0.0, Scissor Field Enable Off,Field Off, XL width.0,YL height.0
+  Set_Scissor 0<<2,0<<2, 0,0, (width-1)<<2,height<<2 // Set Scissor: XH 0.0,YH 0.0, Scissor Field Enable Off,Field Off, XL width.0,YL height.0
   Set_Other_Modes CYCLE_TYPE_FILL // Set Other Modes
 SetColorImageCmd:
   Set_Color_Image IMAGE_DATA_FORMAT_RGBA,SIZE_OF_PIXEL_16B,width-1, framebuffer0 // Set Color Image: FORMAT RGBA,SIZE 16B,WIDTH, DRAM ADDRESS $00200000
@@ -28,7 +28,7 @@ ClearCmd:
 constant ClearColor(ClearCmd+4)
   Fill_Rectangle (width-1)<<2,(height-1)<<2, 0<<2,0<<2 // Fill Rectangle: XL width.0,YL height.0, XH 0.0,YH 0.0
 
-  Set_Scissor margin<<2,0<<2, 0,0, (margin+256-1)<<2,(240-1)<<2 // Set Scissor: Scissor Field Enable Off,Field Off
+  Set_Scissor margin<<2,0<<2, 0,0, (margin+256-1)<<2,240<<2 // Set Scissor: Scissor Field Enable Off,Field Off
 
   Set_Other_Modes EN_TLUT|CVG_DEST_ZAP|ALPHA_COMPARE_EN|CYCLE_TYPE_COPY
 
@@ -136,7 +136,7 @@ render_dlist(1)
 if {defined PROFILE_BARS} {
 scope ProfDlist: {
   Sync_Pipe
-  Set_Scissor 0<<2,0<<2, 0,0, (width-1)<<2,(height-1)<<2
+  Set_Scissor 0<<2,0<<2, 0,0, (width-1)<<2,height<<2
   Set_Other_Modes CYCLE_TYPE_FILL
 
 constant frame_border(2)

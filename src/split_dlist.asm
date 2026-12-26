@@ -11,8 +11,8 @@ SyncLoad:;        Sync_Load
 SyncFull:;        Sync_Full
 FillMode:;        Set_Other_Modes CYCLE_TYPE_FILL
 CopyMode:;        Set_Other_Modes EN_TLUT|CVG_DEST_ZAP|ALPHA_COMPARE_EN|CYCLE_TYPE_COPY
-FullScissor:;     Set_Scissor 0<<2,0<<2, 0,0, (width-1)<<2,(height-1)<<2
-PictureScissor:;  Set_Scissor margin<<2,0<<2, 0,0, (margin+256-1)<<2,(240-1)<<2
+FullScissor:;     Set_Scissor 0<<2,0<<2, 0,0, (width-1)<<2,height<<2
+PictureScissor:;  Set_Scissor margin<<2,0<<2, 0,0, (margin+256-1)<<2,240<<2
 FillColor:;       Set_Fill_Color 0
 FillLines:;       Fill_Rectangle (width-1)<<2,0<<2, 0<<2,0<<2
 PaletteImage:;    Set_Texture_Image IMAGE_DATA_FORMAT_RGBA,SIZE_OF_PIXEL_16B,0, 0
