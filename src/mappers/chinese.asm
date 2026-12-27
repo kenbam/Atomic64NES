@@ -1,4 +1,4 @@
-// Boards of long Chinese games: mappers 163 (Nanjing) and 178 (Waixing)
+// Boards of long Chinese games: mappers 162 and 178 (Waixing) and 163 (Nanjing)
 
 scope MapperChinese: {
 constant prg_low(board_regs)      // 163: $5000
@@ -7,6 +7,7 @@ constant prg_mode(board_regs + 2) // 163: $5300
 constant answer(board_regs + 3)   // 163: what $5500 returns
 constant answer_on(board_regs + 4)
 constant strobe(board_regs + 5)
+constant regs(board_regs)         // 162: one for each of $5000, $5100, $5200 and $5300
 constant size_mode(board_regs)    // 178: $4800
 constant inner(board_regs + 1)    // 178: $4801
 constant outer(board_regs + 2)    // 178: $4802
@@ -23,6 +24,14 @@ Init:
   la_gp(t1, Write163)
 
   la_gp(t2, Read163)
+  ls_gp(lhu t0, mapper_number)
+  addi t0, -162
+  bnez t0,+
+  lli t0, 7
+  ls_gp(sb t0, regs + 3)
+  la_gp(t1, Write162)
+  lw t2, cpu_read_map + 0x50 * 4 (r0)
++
   lli t0, 0
   lli t3, 0x10
 -
@@ -41,6 +50,12 @@ Init:
   lli a2, ppu_task
   jal SetPRG32
   lli a1, 3
+  ls_gp(lhu t0, mapper_number)
+  addi t0, -162
+  bnez t0, init_done
+  nop
+  jal Update162
+  nop
   j init_done
   nop
 
@@ -120,6 +135,54 @@ UpdatePRG:
   nop
   j SetPRG32
   ori a1, 0b11
+
+Write162:
+  catch_up()
+  srl t0, cpu_t1, 8
+  andi t0, 0b11
+  la_gp(t1, regs)
+  addu t1, t0
+  sb cpu_t0, 0 (t1)
+// Like 163, the first register decides about the tiles
+  bnez t0, Update162
+  andi t0, cpu_t0, 0x80
+  bnez t0, Update162
+  nop
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal SetCHR8
+  lli a1, 0
+  lw ra, -8 (sp)
+  addi sp, -8
+
+// The mode says where the lowest two bits of the bank come from
+Update162:
+  ls_gp(lbu t0, regs + 0)
+  ls_gp(lbu t1, regs + 1)
+  ls_gp(lbu t2, regs + 2)
+  ls_gp(lbu t3, regs + 3)
+  andi a1, t0, 0b1100
+  andi t2, 0b1111
+  sll t2, 4
+  or a1, t2
+  andi t2, t3, 0b100
+  beqz t2,+
+  andi t2, t3, 0b001
+  andi a3, t0, 0b0010
+  or a1, a3
+  andi t0, 1
+  bnez t2, SetPRG32
+  or a1, t0
+  xor a1, t0                // bit 0 from the second register
+  srl t1, 1
+  andi t1, 1
+  j SetPRG32
+  or a1, t1
++
+  bnez t2, SetPRG32
+  andi t1, 0b10
+  j SetPRG32
+  or a1, t1
 
 Read163:
   srl t0, cpu_t1, 8

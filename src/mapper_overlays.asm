@@ -24,6 +24,7 @@ constant MMC3_base(1)
 constant MMC3_TQROM(2)
 constant MMC3_TxSROM(3)
 constant MMC3_CHRRAM(4)
+constant MMC3_OUTER(5)
 
 define MMC3_VARIANT(MMC3_base)
 begin_overlay(4_base)
@@ -39,6 +40,10 @@ include "mappers/mapper4.asm"
 
 define MMC3_VARIANT(MMC3_CHRRAM)
 begin_overlay(4_chrram)
+include "mappers/mapper4.asm"
+
+define MMC3_VARIANT(MMC3_OUTER)
+begin_overlay(4_outer)
 include "mappers/mapper4.asm"
 
 begin_overlay(5)
@@ -95,4 +100,10 @@ begin_overlay(action53)
 include "mappers/action53.asm"
 begin_overlay(chinese)
 include "mappers/chinese.asm"
+begin_overlay(sachen)
+include "mappers/sachen.asm"
+begin_overlay(multicart)
+include "mappers/multicart.asm"
+begin_overlay(asder)
+include "mappers/asder.asm"
 end_overlay_region()

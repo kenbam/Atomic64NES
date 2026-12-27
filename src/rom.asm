@@ -393,7 +393,34 @@ chrram_boards:
   db 195, 0b1111'1100, 0, 0
   db 0, 0, 0, 0
 
+macro mmc3_outer_board(evaluate number) {
+  shared_board({number}, {number}, 4_outer, Mapper4_MMC3_OUTER.Init)
+}
+macro sachen_boards(evaluate first, evaluate last) {
+  shared_board({first}, {last}, sachen, MapperSachen.Init)
+}
+macro multicart_boards(evaluate first, evaluate last) {
+  shared_board({first}, {last}, multicart, MapperMulticart.Init)
+}
 shared_boards:
+  mmc3_outer_board(37)
+  mmc3_outer_board(45)
+  mmc3_outer_board(47)
+  mmc3_outer_board(115)
+  mmc3_outer_board(189)
+  sachen_boards(36, 36)
+  sachen_boards(132, 132)
+  sachen_boards(136, 139)
+  sachen_boards(141, 141)
+  sachen_boards(147, 147)
+  sachen_boards(150, 150)
+  sachen_boards(172, 173)
+  sachen_boards(243, 243)
+  multicart_boards(58, 58)
+  multicart_boards(225, 228)
+  multicart_boards(255, 255)
+  shared_board(112, 112, asder, MapperAsder.Init)
+  shared_board(162, 162, chinese, MapperChinese.Init)
   shared_board(16, 16, bandai, MapperBandai.Init)
   shared_board(18, 18, jaleco18, Mapper18.Init)
   shared_board(21, 23, vrc4, MapperVRC4.Init)

@@ -56,6 +56,27 @@ if {MMC3_VARIANT} == MMC3_CHRRAM {
   addi t1, 4
 }
 
+if {MMC3_VARIANT} == MMC3_OUTER {
+// The outer bank changes nothing at first
+  daddi t0, r0, -1
+  ls_gp(sb t0, outer_prg_and)
+  ls_gp(sb t0, outer_chr_and)
+  ls_gp(lhu t0, mapper_number)
+  la_gp(t3, WriteOuter)
+  addi t0, -189
+  lli t1, 0
+  bnez t0,+
+  lli t2, 0x20
+  addi t1, r0, (0x41 - 0x60) * 4   // from $4100 on
+  lli t2, 0x3f
++
+-
+  sw t3, cpu_write_map + 0x60 * 4 (t1)
+  addi t2, -1
+  bnez t2,-
+  addi t1, 4
+}
+
 // Init vars
   ls_gp(sd r0, mmc3_bank_data)
 // mmc3_bank_select handled below
@@ -133,6 +154,15 @@ if {MMC3_VARIANT} == MMC3_CHRRAM {
   addi cpu_t0, -1
 
 // Default ROM header mirroring is ok for init
+
+if {MMC3_VARIANT} == MMC3_OUTER {
+  lli t0, 0xf
+  ls_gp(sb t0, outer_regs + 2)
+  lli cpu_t0, 0
+  jal SetOuter
+  lli cpu_t1, 0x6000
+  ls_gp(sb r0, outer_index)
+}
 
 // Address writes also clock the counter
   lli t0, 0x1000
@@ -342,6 +372,14 @@ if {MMC3_VARIANT} == MMC3_TQROM {
     andi t1, 0x1fff
 +
 } else {
+if {MMC3_VARIANT} == MMC3_OUTER {
+    ls_gp(lbu t2, outer_chr_and)
+    ls_gp(lhu a0, outer_chr_or)
+    sll t2, mmc3_chrrom_page_shift
+    and t1, t2
+    sll a0, mmc3_chrrom_page_shift
+    or t1, a0
+}
     and t1, t3
 }
     add t0, t1
@@ -396,6 +434,14 @@ if {MMC3_VARIANT} == MMC3_TQROM {
     andi t1, 0x1fff
 +
 } else {
+if {MMC3_VARIANT} == MMC3_OUTER {
+    ls_gp(lbu t2, outer_chr_and)
+    ls_gp(lhu a0, outer_chr_or)
+    sll t2, mmc3_chrrom_page_shift
+    and t1, t2
+    sll a0, mmc3_chrrom_page_shift
+    or t1, a0
+}
     and t1, t3
 }
     add t0, t1
@@ -496,11 +542,24 @@ if {defined LOG_MMC3} {
   lw ra, -16(sp)
   addi sp, -16
 }
+if {MMC3_VARIANT} == MMC3_OUTER {
+  ls_gp(lbu t0, outer_prg_and)
+  ls_gp(lbu t1, outer_prg_or)
+  ls_gp(lbu t2, outer_prg_slot)
+  and t0, cpu_t0
+  or t0, t1
+  and t2, a0
+  or t2, t0
+}
   ls_gp(lbu t3, mmc3_prgrom_tlb_index)
   ls_gp(lwu t1, prgrom_mask)
   add t3, a0
   ls_gp(lw t0, mmc3_prgrom_vaddr)
+if {MMC3_VARIANT} == MMC3_OUTER {
+  sll t2, mmc3_prgrom_page_shift
+} else {
   sll t2, cpu_t0, mmc3_prgrom_page_shift
+}
   ls_gp(lw a1, prgrom_start_phys)
   and t1, t2
   add a1, t1
@@ -555,7 +614,11 @@ if {MMC3_VARIANT} != MMC3_TxSROM {
 MMC3PRGRAM:
 // TODO
   jr ra
+if {MMC3_VARIANT} == MMC3_OUTER {
+  ls_gp(sb cpu_t0, outer_ram_control)
+} else {
   nop
+}
 
 MMC3IRQLatch:
   jr ra
@@ -575,6 +638,10 @@ MMC3IRQEnable:
 // cpu_t1 is the address, lsb is 1, so this will serve to write nonzero
   jr ra
   ls_gp(sb cpu_t1, mmc3_irq_enabled)
+
+if {MMC3_VARIANT} == MMC3_OUTER {
+include "lib/mmc3_outer.asm"
+}
 
 mmc3_msg:
   db "MMC3 write ",0
