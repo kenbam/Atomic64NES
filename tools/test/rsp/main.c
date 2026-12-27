@@ -68,7 +68,7 @@ static void table(u32 size){
 }
 static void dma(int n,const char*t,int method,u32 size,int load,u32 rounds){
   line(n,t);table(size);params();
-  DMEM(0)=rounds;DMEM(1)=TABLE&0xffffff;DMEM(2)=method;DMEM(3)=size;DMEM(4)=FAULT==1&&method==0;
+  DMEM(0)=rounds;DMEM(1)=TABLE&0xffffff;DMEM(2)=method;DMEM(3)=size;DMEM(4)=FAULT==1&&method==0;DMEM(5)=0;
   int late=run(PC(rsp_dma),load,9000);
   if(n<=4)ready[n-1]=DMEM(9);
   result(DMEM(13),DMEM(8),DMEM(10),DMEM(11),late);
