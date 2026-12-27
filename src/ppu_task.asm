@@ -1112,6 +1112,8 @@ line_end:
   andi t2, ppu_vaddr, 0b111'1111'1110'0000
   or ppu_vaddr, t0, t2
   xor ppu_vaddr, t1
+// Rendering leaves the sprite address at 0
+  sb r0, oam_addr (r0)
 +
 if {defined DUMP_VRAM} {
   addi sp, 4*3
