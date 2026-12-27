@@ -19,7 +19,7 @@ Init:
 
   ls_gp(lhu t0, mapper_number)
   addi t0, -153
-  beqz t0, registers_done   // RAM at $6000
+  beqz t0, init_153
 
   la_gp(t0, WriteCaughtUp)
   la_gp(t1, Read)
@@ -44,10 +44,17 @@ Init:
 +
   ls_gp(sb t1, eeprom_mask)
   ls_gp(sb t2, eeprom_page)
-registers_done:
   lw ra, -8 (sp)
   jr ra
   addi sp, -8
+
+// RAM at $6000, and the ROM starts in its first half
+init_153:
+  lli a1, 0b1111
+  lw ra, -8 (sp)
+  addi sp, -8
+  j SetPRG16
+  lli a0, 3
 
 // Returns the value in cpu_t1
 Read:
