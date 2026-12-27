@@ -48,9 +48,9 @@ diag_next:
 -
   add a2, t3, t4
   lw a2, 0 (a2)
-  add v0, a1, t4
-  lw v0, 0 (v0)
-  bne a2, v0,+
+  add v1, a1, t4
+  lw v1, 0 (v1)
+  bne a2, v1,+
   addi t4, 4
   bne t4, a3,-
   nop
