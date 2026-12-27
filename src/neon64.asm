@@ -336,6 +336,7 @@ include "save.asm"
 include "autosave.asm"
 include "reset.asm"
 include "register_dma.asm"
+include "fine_scroll.asm"
 end_overlay()
 pullvar base
 

@@ -590,7 +590,9 @@ bg_render_enabled:
 
   ld t1, target_cycle (r0)
   la_gp(t0, FetchBG)
+  lbu t2, ppu_fine_x_scroll (r0)
   sw t0, ppu_catchup_cb (r0)
+  sb t2, chosen_fine_x_scroll (r0)
   dadd t1, cycle_balance
   ls_gp(sd t1, ppu_catchup_current_cycle)
 
@@ -717,19 +719,6 @@ FetchBG:
   ls_gp(sw ra, ppu_catchup_ra)
   jr ra
   nop
-+
-
-// A hack to compensate for mid-line fine X scroll change:
-// If fetch is starting early enough in the line, use the current
-// fine x scroll for the whole line. The threshold is roughly the
-// midpoint, to prefer the scroll for the majority of the line.
-// Only using the scroll at the end glitches in Rad Racer, but
-// only using the scroll at the start glitches in Mach Rider.
-  lbu t1, ppu_fine_x_scroll (r0)
-  subi t2, ppu_t2, bg_fetch_tiles / 2
-  bltz t2,+
-  nop
-  sb t1, chosen_fine_x_scroll (r0)
 +
 
 // t9: Initial tiles left, to count tiles completed in each run
@@ -1020,7 +1009,13 @@ if {defined PPU_MMC4} {
 +
 }
 
+  lbu t1, fine_x_changes (r0)
+  beqz t1,+
   lbu t0, palette_changed (r0)
+  jal FineScroll.Apply
+  nop
+  lbu t0, palette_changed (r0)
++
   beqz t0,+
   nop
   jal Palette.CommitLine
