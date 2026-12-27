@@ -188,6 +188,7 @@ include "profile_bars.asm"
   jr ra
   addi sp, -8
 
+FinishFrame_End:
 scope Joy {
 Init:
   lli t0, 0xffff
