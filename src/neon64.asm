@@ -348,6 +348,11 @@ include "rdp_start.asm"
 end_overlay()
 pullvar base
 
+// The variables of this code stay, so nothing else may use their memory
+begin_bss()
+  fill OVL_BSS_SIZE
+end_bss()
+
 LoadSaveCode:
   addi sp, 8
   sw ra, -8 (sp)
