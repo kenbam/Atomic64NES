@@ -99,7 +99,7 @@ constant nmi_delay(2)
 constant nmi_cancel_time(3 * ppu_div)  // reading the flag this soon after vertical blank stops the NMI
 // After power-on the picture starts at line 0, and this loop with the line before. The rest is the
 // difference between the starts of the CPU and the PPU. Measured against MesenCE.
-constant power_on_pixels(345)
+constant power_on_pixels(348)
 constant scanline_pixels(idle_pixels+visible_pixels+hblank_pixels)
 constant vblank_delay(1)
 

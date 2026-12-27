@@ -113,7 +113,7 @@ if {defined LOG_DMC} {
   jal Scheduler.ScheduleTaskFromNow
   lli a2, apu_dmc_task
 
-  la a0, apu_step_1 * cpu_div - 1
+  la a0, (apu_step_1 + 1) * cpu_div - 1
   la_gp(a1, FrameStep)
   jal Scheduler.ScheduleTaskFromNow
   lli a2, apu_frame_task
