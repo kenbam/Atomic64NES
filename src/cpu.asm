@@ -1441,6 +1441,7 @@ addr_w_shxy:
 // cpu_t0: value, cpu_t1: low address byte, cpu_t2: high address byte, t0: index
 sh_write:
   add cpu_t1, t0
+  indexed_write_dummy_read()
   addi t1, cpu_t2, 1
   and cpu_t0, t1
   andi t1, cpu_t1, 0x100
