@@ -1,4 +1,4 @@
-# The core at commit 92c297e, 227 test ROMs, one emulated N64 in the changed gopher64.
+# The core at commit 759d868, 227 test ROMs, one emulated N64 in the changed gopher64.
 # 171 pass, 12 show the right picture (same), 8 fail, 1 crashes, 35 have to be looked at. Before this fork: 72 pass, see matrix-before.txt.
 # Three of the failures test other revisions of the MMC3 chip, so no core can pass all of them.
 # Columns: ROM, console, result, first 12 digits of the picture's SHA-1, last text.
@@ -38,9 +38,9 @@ blargg_apu_2005.07.30/10.len_halt_timing.nes	ntsc	pass	03f758bf7813	$01
 blargg_apu_2005.07.30/11.len_reload_timing.nes	ntsc	pass	03f758bf7813	$01
 blargg_litewall/blargg_litewall-10c.nes	ntsc	LOOK	88f6113e89b6	ddddddddddddddddddddddddddd dddddddddddddddddddddddddddddddd
 blargg_litewall/blargg_litewall-9.nes	ntsc	LOOK	88f6113e89b6	
-blargg_litewall/litewall2.nes	ntsc	LOOK	85320b188463	
-blargg_litewall/litewall3.nes	ntsc	LOOK	7185020605e5	
-blargg_litewall/litewall5.nes	ntsc	LOOK	b0fbd4e6b3a2	
+blargg_litewall/litewall2.nes	ntsc	LOOK	a34bc4c59d81	
+blargg_litewall/litewall3.nes	ntsc	LOOK	201a2d808119	
+blargg_litewall/litewall5.nes	ntsc	LOOK	e270fe6e00b8	
 blargg_nes_cpu_test5/cpu.nes	ntsc	LOOK	85586666d883	y 07-ind_x 08-ind_y 09-branches 10-stack 11-special ----------------------------- All tests complete
 blargg_nes_cpu_test5/official.nes	ntsc	LOOK	85586666d883	y 07-ind_x 08-ind_y 09-branches 10-stack 11-special ----------------------------- All tests complete
 blargg_ppu_tests_2005.09.15b/palette_ram.nes	ntsc	pass	03f758bf7813	$01
@@ -74,8 +74,8 @@ dmc_tests/buffer_retained.nes	ntsc	LOOK	88f6113e89b6
 dmc_tests/latency.nes	ntsc	LOOK	88f6113e89b6	
 dmc_tests/status.nes	ntsc	LOOK	88f6113e89b6	
 dmc_tests/status_irq.nes	ntsc	LOOK	88f6113e89b6	
-dpcmletterbox/dpcmletterbox.nes	ntsc	LOOK	4727aa86ed86	 A A A @ @ @ \ A A A ] @ @ @ N @ @nd` @tP A A A O A Aoea AuQ
-exram/mmc5exram.nes	ntsc	LOOK	4e3f4eff9e1b	 region contains I/O registers rather than RAM. ________________________________ Written by Quietust
+dpcmletterbox/dpcmletterbox.nes	ntsc	LOOK	2226bef2cd00	 A A A @ @ @ \ A A A ] @ @ @ N @ @nd` @tP A A A O A Aoea AuQ
+exram/mmc5exram.nes	ntsc	LOOK	5ad22ce34002	 region contains I/O registers rather than RAM. ________________________________ Written by Quietust
 full_palette/flowing_palette.nes	ntsc	LOOK	63dbd048040d	
 full_palette/full_palette.nes	ntsc	LOOK	9dbb50017e75	
 full_palette/full_palette_smooth.nes	ntsc	LOOK	d5691d050ee7	
@@ -138,7 +138,7 @@ mmc3_test/6-MMC6.nes	ntsc	FAIL 3		IRQ shouldn't occur when reloading after count
 mmc3_test_2/rom_singles/1-clocking.nes	ntsc	pass		1-clocking Passed
 mmc3_test_2/rom_singles/2-details.nes	ntsc	pass		2-details Passed
 mmc3_test_2/rom_singles/3-A12_clocking.nes	ntsc	pass		3-A12_clocking Passed
-mmc3_test_2/rom_singles/4-scanline_timing.nes	ntsc	pass	c6fb869da5ce	4-scanline_timing Passed
+mmc3_test_2/rom_singles/4-scanline_timing.nes	ntsc	pass		4-scanline_timing Passed
 mmc3_test_2/rom_singles/5-MMC3.nes	ntsc	pass		5-MMC3 Passed
 mmc3_test_2/rom_singles/6-MMC3_alt.nes	ntsc	FAIL 2		IRQ shouldn't be set when reloading to 0 due to counter naturally reaching 0 previously 6-MMC3_alt Failed #2
 mmc5test/mmc5test.nes	ntsc	LOOK	b6aee687cdea	$ & $ & $ & $ & $ & $ & $ & ''''''''''''''''''''''''''''''''
@@ -156,10 +156,10 @@ nes_instr_test/rom_singles/08-ind_y.nes	ntsc	pass		08-ind_y Passed
 nes_instr_test/rom_singles/09-branches.nes	ntsc	pass		09-branches Passed
 nes_instr_test/rom_singles/10-stack.nes	ntsc	pass		10-stack Passed
 nes_instr_test/rom_singles/11-special.nes	ntsc	pass		11-special Passed
-nmi_sync/demo_ntsc.nes	ntsc	LOOK	06828e912a3b	
-nmi_sync/demo_pal.nes	pal	LOOK	06828e912a3b	
+nmi_sync/demo_ntsc.nes	ntsc	LOOK	d5b5d80fabee	
+nmi_sync/demo_pal.nes	pal	LOOK	2dbecb5383de	
 nrom368/fail368.nes	ntsc	same	b8b2a323807e	<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-nrom368/test1.nes	ntsc	CRASH	98f477b21dd5	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $e1c4f91a $c593a760  
+nrom368/test1.nes	ntsc	CRASH	54c3419bd9f9	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $2fd7dc4b $011fbc4c  
 ny2011/ny2011.nes	ntsc	LOOK	29946bf0c18c	'() !"#$%&'() !"#$%&'() !"#$ *+,-.%&'()*+,-. %&'()*+,-.%&'()
 oam_read/oam_read.nes	ntsc	pass		-------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- oam_read Passed
 oam_stress/oam_stress.nes	ntsc	pass		------ ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- oam_stress Passed
@@ -190,8 +190,8 @@ read_joy3/count_errors.nes	ntsc	LOOK	aa434913266b	-----------XX----------- -----
 read_joy3/count_errors_fast.nes	ntsc	FAIL	06c8426a2b37	-------------X-------------- ------------------------------ ------------------------ Errors: 20/1000
 read_joy3/test_buttons.nes	ntsc	same	a222200ff3dd	Press indicated buttons A
 read_joy3/thorough_test.nes	ntsc	pass	26405eceb2f0	thorough_test Passed
-scanline-a1/scanline.nes	ntsc	LOOK	d0194eb2a362	 the VRAM address at | ****** the proper locations. | ******
-scanline/scanline.nes	ntsc	LOOK	9be92e39f63b	 the VRAM address at | ****** the proper locations. | ******
+scanline-a1/scanline.nes	ntsc	LOOK	828b86f084d4	 the VRAM address at | ****** the proper locations. | ******
+scanline/scanline.nes	ntsc	LOOK	e539b4996106	 the VRAM address at | ****** the proper locations. | ******
 scrolltest/scroll.nes	ntsc	LOOK	78499a8d82d6	
 soundtest/SNDTEST.NES	ntsc	LOOK	a840b7b95d4e	* * !* "* #*
 sprdma_and_dmc_dma/sprdma_and_dmc_dma.nes	ntsc	pass		T+ Clocks (decimal) 00 527 01 528 02 527 03 528 04 527 05 526 06 525 07 526 08 525 09 526 0A 525 0B 526 0C 525 0D 526 0E 525 0F 526 SPRDMA and DMC DMA Passed
@@ -215,7 +215,7 @@ sprite_overflow_tests/5.Emulator.nes	ntsc	pass	24a2c97d733f	SPRITE OVERFLOW EMUL
 spritecans-2011/spritecans.nes	ntsc	LOOK	e378f5f1e838	WRITTEN BY RAY LYNCH `abcdefghgijk l2000-2011 DAMIAN YERRICK
 stars_se/StarsSE.NES	ntsc	LOOK	88f6113e89b6	
 stomper/smwstomp.nes	ntsc	LOOK	1478c2e9d2ce	KKKKKKKKKKKKKKKKKKKKKKKKKKK KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
-stress/NEStress.NES	ntsc	LOOK	73c114448d80	---------------- 1 0 1 0 1 0 1 0 1 0 1 01234 Last Line 78901
+stress/NEStress.NES	ntsc	LOOK	2a48c1d6f02f	---------------- 1 0 1 0 1 0 1 0 1 0 1 01234 Last Line 78901
 tutor/tutor.nes	ntsc	LOOK	0e2d9d3f895f	ROM COMMODORE BUSINESS MACHINES (C64'S CHARACTER ROM) READY.
 tvpassfail/tv.nes	ntsc	same	654f1be4718e	HIS GOES DOUBLE FOR PEOPLE WITH EPILEPSY. PRESS START BUTTON
 vaus-test/vaus-test.nes	ntsc	same	188d0c540ee3	
@@ -227,5 +227,5 @@ vbl_nmi_timing/5.nmi_suppression.nes	ntsc	pass	6bfc84d0fab7	NMI SUPPRESSION PASS
 vbl_nmi_timing/6.nmi_disable.nes	ntsc	pass	28fd82f22dcf	NMI DISABLE PASSED
 vbl_nmi_timing/7.nmi_timing.nes	ntsc	pass	b4cec63f5984	NMI TIMING PASSED
 volume_tests/volumes.nes	ntsc	LOOK	88f6113e89b6	
-window5/colorwin_ntsc.nes	ntsc	LOOK	21540a7ad4d2	``````````````````````````` ````````````````````````````````
-window5/colorwin_pal.nes	pal	LOOK	1c2a987adf74	``````````````````````````` ````````````````````````````````
+window5/colorwin_ntsc.nes	ntsc	LOOK	ef3033a4884c	``````````````````````````` ````````````````````````````````
+window5/colorwin_pal.nes	pal	LOOK	6550d261a8be	``````````````````````````` ````````````````````````````````
