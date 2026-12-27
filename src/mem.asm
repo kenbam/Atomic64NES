@@ -76,7 +76,7 @@ conv_src(src_sp_atr, 8*8)
 conv_src(src_bg_x, 8)
 conv_src(src_sp_x, 8*8)
 conv_src(src_sp_pri, 8)
-conv_src(src_mask, 1)
+conv_src(src_mask, 8)
 
 constant conv_src_size(({conv_src_pc}+15)/16*16)
 
