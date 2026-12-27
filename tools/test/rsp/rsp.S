@@ -118,12 +118,15 @@ came:   lw $25, P(10)
         beqz $25, good
         nop
         sw $26, P(10)
-good:   mfc0 $23, BUSY
+good:   lw $23, P(5)                  /* injected fault: never ends */
         bnez $23, good
+        nop
+gone:   mfc0 $23, BUSY
+        bnez $23, gone
         nop
         addiu $13, $13, 1
         bne $13, $8, 1b
-        nop
+        sw $13, P(13)
         break
         nop
 
@@ -190,7 +193,7 @@ rsp_queue:
         addiu $24, $24, -1
         addiu $13, $13, 1
         bne $13, $8, 1b
-        nop
+        sw $13, P(13)
         break
         nop
 
@@ -305,7 +308,7 @@ rsp_mem:
         sw $20, P(8)
 4:      addiu $13, $13, 1
         bne $13, $8, 1b
-        nop
+        sw $13, P(13)
         break
         nop
 

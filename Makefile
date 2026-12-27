@@ -29,6 +29,7 @@ LAB_DEFINES+= -d 'GUARD_FAULT=$(GUARD_FAULT)' $(if $(filter 2,$(GUARD_FAULT)),-d
 endif
 ifdef TEST_AT
 TEST_DEFINES=-d 'TEST_AT=$(TEST_AT)'
+LAB_DEFINES+= $(TEST_DEFINES)
 endif
 LOADER_BASS_CMD=$(BASS) src/loader.asm $(TEST_DEFINES) -d 'NTSC_BIN=$(NTSC_BIN)' -d 'PAL_BIN=$(PAL_BIN)' -o neon64bu.rom
 

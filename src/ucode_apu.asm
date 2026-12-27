@@ -109,8 +109,8 @@ guard_look:
   lw t2, dmem_alist_seq (r0)
   srl t0, t1, 16
   addi t2, 1
-  andi t2, 0xffff
-  beq t0, t2, guard_right
+  andi sp_t5, t2, 0xffff
+  beq t0, sp_t5, guard_right
   andi t0, t1, 0xffff
 
   bnez v1,+

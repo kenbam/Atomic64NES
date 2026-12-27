@@ -303,9 +303,6 @@ timer_interrupt:
   jal PrintHeaderInfo
   nop
 
-  jal PrintStr0
-  la_gp(a0, hang_msg)
-
   la t0, DiagScreen
   jr t0
   nop
@@ -604,6 +601,14 @@ exception_show:
 
   la t0, framebuffer0
   ls_gp(sw t0, active_framebuffer)
+
+// Nothing of the game under the text
+  la t1, width*height*2
+-
+  sd r0, 0 (t0)
+  addi t1, -8
+  bnez t1,-
+  addi t0, 8
 
   la a0, framebuffer0 + (16*width+22)*2
   jal VI.PrintDebugToScreen

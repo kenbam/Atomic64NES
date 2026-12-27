@@ -1,5 +1,15 @@
 // Screen for a build that looks for a hang
 DiagScreen:
+  la t0, diag_saved
+  lw t1, 4 (t0)
+  la t2, DiagButtons
+  subu t1, t2
+  sltiu t1, t1, 8
+  bnez t1,+
+  nop
+  jal PrintStr0
+  la_gp(a0, hang_msg)
++
 // The name of the wait loop
   la t0, diag_saved
   lw t1, 4 (t0)
@@ -134,13 +144,13 @@ diag_places:
   diag_place(0, 0xffff'ffff, diag_n8)
 diag_values:
   dw diag_saved + 4, diag_saved, frames_finished, diag_saved + 12
-  dw diag_saved + 20, diag_saved + 24, diag_saved + 32 + dmem_guard_late - dmem_bss, diag_saved + 32 + dmem_guard_again - dmem_bss
+  dw diag_saved + 20, diag_saved + 24, diag_saved + 32 + dmem_alist_seq - dmem_bss, diag_saved + 32 + dmem_guard_late - dmem_bss, diag_saved + 32 + dmem_guard_again - dmem_bss
   dw diag_saved + 32 + dmem_guard_lost - dmem_bss, diag_saved + 32 + dmem_guard_zero - dmem_bss, diag_saved + 32 + dmem_guard_most - dmem_bss, diag_saved + 32 + dmem_guard_word - dmem_bss
   dw diag_saved + 32 + dmem_conv_buf_read - dmem_bss, diag_saved + 32 + dmem_conv_buf_write - dmem_bss, diag_saved + 32 + dmem_alist_read - dmem_bss, diag_saved + 32 + dmem_alist_write - dmem_bss
   dw diag_saved + 32 + dmem_alist_entry - dmem_bss, diag_saved + 32 + dmem_abuf_pos - dmem_bss, 0xa410'000c, 0xa450'000c
   dw 0xa400'0f80 + 8, 0xa400'0f80 + 12, 0xa400'0f80 + 16, 0xa400'0f80 + 20
   dw 0xa400'0f80 + 80, 0xa400'0f80 + 84
-diag_n0:; db "\nBUTTONS",0
+diag_n0:; db "COUNTERS, NO HANG",0
 diag_n1:; db "\nWAIT 1: QUEUE A LIST",0
 diag_n2:; db "\nWAIT 2: OLD LIST DONE",0
 diag_n3:; db "\nWAIT 3: FRAMEBUFFER",0
@@ -151,7 +161,7 @@ diag_n7:; db "\nWAIT 7: SAVE CODE",0
 diag_n8:; db "\nWAIT 8: OTHER",0
 diag_text:
   db "\nTEST {TEST_ID}\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nPC ",1," SAME ",1
-  db "\nGUARD LATE ",1,"\n     AGAIN ",1,"\n      LOST ",1,"\n      ZERO ",1,"\n     TRIES ",1,"\n      WORD ",1
+  db "\nENTRIES ",1,"\n      LATE ",1,"\n     AGAIN ",1,"\n      LOST ",1,"\n      ZERO ",1,"\n     TRIES ",1,"\n      WORD ",1
   db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nPOS ",1
   db "\nDP ",1," AI ",1,"\n",1,1,1,"\n",1,1,1,0
 align(4)
