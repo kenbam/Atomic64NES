@@ -6,7 +6,7 @@ What it adds to Neon64 2.0:
 
 - Interrupts, vertical blank, sprite 0, sprite overflow, the APU frame counter and sample DMA happen at the cycle where the NES does them.
 - Colors, emphasis and grayscale can change between lines.
-- More boards: Konami VRC1 to VRC7, all modes of the MMC5, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, Action 53, GTROM, the boards of Sachen and TXC, some of the long Chinese games, cartridges with several games and many simple ones. `src/rom.asm` has the list.
+- More boards: Konami VRC1 to VRC7, all modes and the split screen of the MMC5, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, Action 53, GTROM, the boards of Sachen and TXC, some of the long Chinese games, cartridges with several games and many simple ones. `src/rom.asm` has the list.
 - Games of up to 4 MB. Above 1 MB they need the Expansion Pak.
 - The sound chips of the VRC6, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
@@ -14,7 +14,7 @@ What it adds to Neon64 2.0:
 
 Not there yet:
 
-- The FM sound of the VRC7, the split screen of the MMC5, and the second memory chip of one Datach game.
+- The FM sound of the VRC7 and the second memory chip of one Datach game.
 - Famicom Jump II stops with an error.
 - Colors and the fine horizontal scroll change between lines, not inside one.
 - The flash of GTROM and UNROM 512 cartridges can't be written, so these games don't keep their saves.

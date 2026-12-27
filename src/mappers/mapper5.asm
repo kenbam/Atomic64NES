@@ -7,8 +7,8 @@
 //   - save with 8K (1x8K or first of 2x8K)
 // - extended attributes, fill mode
 // - multiplier
+// - split screen
 // - reading $5010 and $5015 is missing
-// - no split scrolling
 
 scope Mapper5: {
 Init:
@@ -33,6 +33,7 @@ Init:
   ls_gp(sb r0, mmc5_irq_enabled)
   ls_gp(sb r0, mmc5_in_frame)
   ls_gp(sb r0, mmc5_extended_ram_mode)
+  ls_gp(sb r0, mmc5_split)
 
 // Init TLB
 // These 5 8K pages should be adjacent in virtual address and TLB index space,
@@ -378,7 +379,10 @@ WriteCHR:
   addu t1, t2
   lhu t2, 0 (t1)
   slti t3, a0, 8
+  lbu t4, ppu_ctrl (r0)
   xori t3, 1
+  srl t4, 5
+  and t3, t4              // small sprites don't use the second set
   ls_gp(lbu t4, mmc5_last_set)
   xor t2, t0
   xor t4, t3
@@ -387,8 +391,8 @@ WriteCHR:
   sh t0, 0 (t1)
   ls_gp(sb t3, mmc5_last_set)
 
-// Tall sprites use the first set and the background the second one. With small sprites both use
-// the set that was written last.
+// Sprites use the first set. The background uses the second one with tall sprites, and then
+// $2007 uses the set that was written last.
 // clobbers t0-t4, t8, t9, a0-a3
 RemapCHR:
   ls_gp(lbu a2, mmc5_chr_mode)
@@ -396,9 +400,8 @@ RemapCHR:
   addu a2, t0
   lbu a2, 0 (a2)          // pages in a bank, less one
   lbu t0, ppu_ctrl (r0)
-  andi t0, 0b10'0000
+  andi t0, 0b10'0000      // tall sprites
   ls_gp(lbu t9, mmc5_last_set)
-  sltu t0, r0, t0         // tall sprites
   ls_gp(lw a3, chrrom_start)
   ls_gp(lw t8, chrrom_mask)
   lli a0, 7
@@ -442,14 +445,15 @@ remap_page:
 
   sll t3, a0, 2
   addu t4, t3, gp
-  bnez t0, page_ready
-  nop
-  bnezl t9, page_ready
-  move t1, t2
+  bnez t0,+
+  sw t1, mmc5_sprite_map - gp_base (t4)
   move t2, t1
-page_ready:
-  sw t1, ppu_map (t3)
++
   sw t2, mmc5_pattern_map - gp_base (t4)
+  beqzl t9,+
+  move t2, t1
++
+  sw t2, ppu_map (t3)
   bnez a0, remap_page
   addi a0, -1
   jr ra
@@ -595,10 +599,28 @@ Write52:
   beq cpu_t1, t1, WriteMult1
   lli t1, 0x5206
   beq cpu_t1, t1, WriteMult2
-  nop
+  lli t1, 0x5202
+  slt t1, t1, cpu_t1
+  bnez t1, unimplemented
+  andi a0, cpu_t1, 0b11
 
-  jr ra
+// $5200 to $5202, the split screen. The PPU first draws up to here.
+  addu a0, gp
+  lbu t0, mmc5_split - gp_base (a0)
+  beq t0, cpu_t0, unimplemented
+  lw t1, ppu_catchup_cb (r0)
+  beqz t1,+
   nop
+  addi sp, 8
+  sw ra, -8 (sp)
+  jalr t1
+  sw a0, -4 (sp)
+  lw a0, -4 (sp)
+  lw ra, -8 (sp)
+  addi sp, -8
++
+  jr ra
+  sb cpu_t0, mmc5_split - gp_base (a0)
 
 ScanlineCounter:
   lbu t1, ppu_mask (r0)
@@ -643,6 +665,159 @@ ClearInFrameAndIRQ:
   jr ra
   ls_gp(sb r0, mmc5_in_frame)
 
+// Lines with a split screen. The tiles on one side come from the extended RAM, with their own
+// vertical scroll and bank. Slower than the other loops, because each tile looks up everything.
+SplitFetch:
+  ls_gp(lbu t1, mmc5_extended_ram_mode)
+  addi t1, -2
+  bgez t1, ppu_mmc5.FrameLoop.MMC5_no_split
+  andi t4, t0, 0b0111'1111
+
+// Line in the split part. The cartridge counts the line only after the first tile was fetched.
+split_line:
+  ls_gp(lbu t0, mmc5_split_scroll)
+  lbu t1, cur_scanline (r0)
+  slti t2, ppu_t2, bg_fetch_tiles-2
+  add t0, t1
+  add t0, t2
+-
+  addi t1, t0, -240
+  bgezl t1,-
+  move t0, t1
+// a0: its name table row, a1: attribute row, v1: shift for the attributes, a3: pattern table and line
+  la a1, four_screen_ram
+  srl a0, t0, 3
+  sll a0, 5
+  add a0, a1
+  srl t1, t0, 5
+  sll t1, 3
+  add a1, t1
+  addi a1, 0x3c0
+  andi v1, t0, 0b1'0000
+  srl v1, 2
+  andi t0, 0b111
+  ls_gp(lbu t1, mmc5_split_bank)
+  ls_gp(lw t2, chrrom_mask)
+  ls_gp(lw a3, chrrom_start)
+  sll t1, 12
+  and t1, t2
+  add a3, t1
+  add a3, t0
+
+// a2: BG pattern table base + fine Y of the other part
+  lbu a2, ppu_ctrl (r0)
+  srl t0, s8, 12
+  andi a2, 0b1'0000
+  sll a2, 12-4
+  add a2, t0
+
+split_loop:
+  bgez t8, ppu_mmc5.FrameLoop.bg_fetch_yield
+  lli t2, bg_fetch_tiles-2
+  sub t2, ppu_t2          // column
+  andi t0, t4, 0b1'1111
+  slt t0, t2, t0
+  srl t1, t4, 6           // 0: split on the left, 1: on the right
+  beq t0, t1, split_outside
+  daddi t8, 8 * ppu_div
+
+  add t0, a0, t2
+  lbu t3, 0 (t0)
+  srl t0, t2, 2
+  add t0, a1
+  lbu t0, 0 (t0)
+  andi t1, t2, 0b10
+  srlv t0, v1
+  srlv t0, t1
+  sll t3, 4
+  j split_tile
+  add t3, a3
+
+split_outside:
+  srl t1, s8, 10-2
+  andi t1, 0b1100
+  lw t1, ppu_map + 8*4 (t1)
+  andi t0, s8, 0b1111'1111'1111
+  addi t0, 0x2000
+  add t3, t0, t1
+  lbu t3, 0 (t3)
+  ls_gp(lbu t2, mmc5_extended_ram_mode)
+  bnez t2, split_extended
+  sll t3, 4
+
+  andi t2, s8, 0b1100'0000'0000
+  addi t2, 0x23c0
+  add t1, t2
+  srl t0, s8, 4
+  andi t0, 0b11'1000
+  srl t2, s8, 2
+  andi t2, 0b111
+  or t0, t2
+  add t1, t0
+  lbu t0, 0 (t1)
+  srl t1, s8, 4
+  andi t1, 0b100
+  srlv t0, t1
+  andi t1, s8, 0b10
+  srlv t0, t1
+  add t3, a2
+  srl t1, t3, 10
+  sll t1, 2
+  add t1, gp
+  lw t1, mmc5_pattern_map - gp_base (t1)
+  j split_tile
+  add t3, t1
+
+split_extended:
+  la t1, four_screen_ram
+  andi t0, s8, 0b0011'1111'1111
+  add t1, t0
+  lbu t0, 0 (t1)
+  ls_gp(lbu t2, mmc5_chr_high)
+  andi t1, t0, 0b0011'1111
+  sll t1, 12
+  sll t2, 6 + 12
+  or t1, t2
+  ls_gp(lw t2, chrrom_mask)
+  and t1, t2
+  ls_gp(lw t2, chrrom_start)
+  add t3, t1
+  add t3, t2
+  srl t1, s8, 12
+  add t3, t1
+  srl t0, 6
+
+// t3: address of the tile's line, t0: attribute
+split_tile:
+  andi t0, 0b11
+  dsll t1, ppu_t1, 8
+  bgezal ppu_t1, ppu_mmc5.FrameLoop.at_full
+  or ppu_t1, t0, t1
+
+  lbu t1, 0 (t3)
+  lbu t3, 8 (t3)
+  sll t1, 8
+  or t3, t1
+  dsll t2, ppu_t0, 16
+  bgezal ppu_t0, ppu_mmc5.FrameLoop.nt_full
+  or ppu_t0, t3, t2
+
+  andi t0, s8, 0b1'1111
+  xori t0, 0b1'1111
+  bnezl t0,+
+  addi s8, 1
+  andi s8, 0b111'1111'1110'0000
+  xori s8, 0b000'0100'0000'0000
++
+  lli t0, bg_fetch_tiles-2
+  beqz ppu_t2, ppu_mmc5.FrameLoop.bg_fetch_finish
+  addi ppu_t2, -1
+  addi t0, -1
+  bne ppu_t2, t0, split_loop
+  nop
+  j split_line
+  nop
+
 WriteScanlineCompare:
   jr ra
   ls_gp(sb cpu_t0, mmc5_irq_scanline)
@@ -682,7 +857,8 @@ align(8)
 mmc5_chr_a:; fill 16    // $5120-$5127
 mmc5_chr_b:; fill 8     // $5128-$512B
 mmc5_prg:; fill 8       // $5113-$5117
-mmc5_pattern_map:; dw 0,0,0,0,0,0,0,0
+mmc5_pattern_map:; dw 0,0,0,0,0,0,0,0   // of the background
+mmc5_sprite_map:; dw 0,0,0,0,0,0,0,0
 
 mmc5_prgrom_vaddr:; dw 0
 
@@ -702,6 +878,10 @@ mmc5_irq_enabled:; db 0
 mmc5_in_frame:; db 0
 mmc5_extended_ram_mode:; db 0
 mmc5_extra_ram_bank_mask:; db 0
+
+mmc5_split:; db 0       // $5200: on, side and first column
+mmc5_split_scroll:; db 0
+mmc5_split_bank:; db 0
 
 align(4)
 end_bss()

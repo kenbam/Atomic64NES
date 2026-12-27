@@ -366,7 +366,12 @@ if {defined PPU_MMC2} {
 }
   srl t8, t4, 10
   sll t8, 2
+if {defined PPU_MMC5} {
+  add t8, gp
+  lw t8, mmc5_sprite_map - gp_base (t8)
+} else {
   lw t8, ppu_map (t8)
+}
   // delay slot?
   add t4, t8
   lbu t8, 0 (t4)
@@ -777,6 +782,10 @@ fetch_enabled:
 }
 
 if {defined PPU_MMC5} {
+  ls_gp(lb t0, mmc5_split)
+  bltz t0, Mapper5.SplitFetch
+  nop
+MMC5_no_split:
   ls_gp(lbu t0, mmc5_extended_ram_mode)
   lbu a2, ppu_ctrl (r0)
   subi t0, 1
