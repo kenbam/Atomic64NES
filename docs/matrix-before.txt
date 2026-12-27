@@ -1,0 +1,231 @@
+# The core as it was before this fork changed it, 227 test ROMs, one emulated N64 in the changed gopher64.
+# 72 pass, 99 fail, 5 crash, 7 want a console reset that the runner cannot do yet, 1 was still running
+# after its time, 43 have to be looked at.
+# Columns: ROM, console, result, first 12 digits of the picture's SHA-1, last text.
+240pee/240pee-bnrom.nes	ntsc	LOOK	1780e77de198	jklmlmnono pqpqrsrstutuvwvw xyxyz{z{|}|}~ ~ XYXYZ[Z[\]\]^_^_
+240pee/240pee.nes	ntsc	LOOK	1780e77de198	jklmlmnono pqpqrsrstutuvwvw xyxyz{z{|}|}~ ~ XYXYZ[Z[\]\]^_^_
+MMC1_A12/mmc1_a12.nes	ntsc	LOOK	32d9581d0330	-+(-$ ".4-3$1 3$23 " . . !1$& + # 42$ 4;# +;1 3. #)423 #$+ 8
+PaddleTest3/PaddleTest.nes	ntsc	LOOK	155f4ed95aa6	ead. Red block will turn green when paddle button is pressed
+apu_mixer/dmc.nes	ntsc	pass		. 2. Should be nearly silent. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
+apu_mixer/noise.nes	ntsc	pass		n, and out, without any tone. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
+apu_mixer/square.nes	ntsc	pass		. 2. Should be nearly silent. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
+apu_mixer/triangle.nes	ntsc	pass		. 2. Should be nearly silent. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
+apu_reset/4015_cleared.nes	ntsc	RESET	bd1177182ba6	Press RESET
+apu_reset/4017_timing.nes	ntsc	RESET	5e499f0c5345	Delay after effective $4017 write: 10 Press RESET
+apu_reset/4017_written.nes	ntsc	RESET	bd1177182ba6	Press RESET
+apu_reset/irq_flag_cleared.nes	ntsc	RESET	bd1177182ba6	Press RESET
+apu_reset/len_ctrs_enabled.nes	ntsc	RESET	bd1177182ba6	Press RESET
+apu_reset/works_immediately.nes	ntsc	RESET	bd1177182ba6	Press RESET
+apu_test/apu_test.nes	ntsc	FAIL 1		Writing $00 or $80 to $4017 shouldn't affect flag 3-irq_flag Failed #6 While running test 3 of 8
+apu_test/rom_singles/1-len_ctr.nes	ntsc	pass		1-len_ctr Passed
+apu_test/rom_singles/2-len_table.nes	ntsc	pass		2-len_table Passed
+apu_test/rom_singles/3-irq_flag.nes	ntsc	FAIL 6		Writing $00 or $80 to $4017 shouldn't affect flag 3-irq_flag Failed #6
+apu_test/rom_singles/4-jitter.nes	ntsc	FAIL 2		Frame irq is set too soon 4-jitter Failed #2
+apu_test/rom_singles/5-len_timing.nes	ntsc	FAIL 2		Channel: 0 First length of mode 0 is too soon 5-len_timing Failed #2
+apu_test/rom_singles/6-irq_flag_timing.nes	ntsc	FAIL 2		Flag first set too soon 6-irq_flag_timing Failed #2
+apu_test/rom_singles/7-dmc_basics.nes	ntsc	FAIL 8		Shouldn't set DMC IRQ flag when flag is disabled 7-dmc_basics Failed #8
+apu_test/rom_singles/8-dmc_rates.nes	ntsc	pass		8-dmc_rates Passed
+blargg_apu_2005.07.30/01.len_ctr.nes	ntsc	pass	03f758bf7813	$01
+blargg_apu_2005.07.30/02.len_table.nes	ntsc	pass	03f758bf7813	$01
+blargg_apu_2005.07.30/03.irq_flag.nes	ntsc	FAIL	72501a980f2b	$06
+blargg_apu_2005.07.30/04.clock_jitter.nes	ntsc	FAIL	1406c7821767	$02
+blargg_apu_2005.07.30/05.len_timing_mode0.nes	ntsc	FAIL	1406c7821767	$02
+blargg_apu_2005.07.30/06.len_timing_mode1.nes	ntsc	FAIL	1406c7821767	$02
+blargg_apu_2005.07.30/07.irq_flag_timing.nes	ntsc	FAIL	1406c7821767	$02
+blargg_apu_2005.07.30/08.irq_timing.nes	ntsc	FAIL	1406c7821767	$02
+blargg_apu_2005.07.30/09.reset_timing.nes	ntsc	FAIL	b6e67a7d5d3b	$04
+blargg_apu_2005.07.30/10.len_halt_timing.nes	ntsc	pass	03f758bf7813	$01
+blargg_apu_2005.07.30/11.len_reload_timing.nes	ntsc	FAIL	3ad8ab335fe6	$05
+blargg_litewall/blargg_litewall-10c.nes	ntsc	LOOK	88f6113e89b6	ddddddddddddddddddddddddddd dddddddddddddddddddddddddddddddd
+blargg_litewall/blargg_litewall-9.nes	ntsc	LOOK	88f6113e89b6	
+blargg_litewall/litewall2.nes	ntsc	LOOK	6a076c602048	
+blargg_litewall/litewall3.nes	ntsc	LOOK	efb7d892fc6d	
+blargg_litewall/litewall5.nes	ntsc	LOOK	d8e500176604	
+blargg_nes_cpu_test5/cpu.nes	ntsc	FAIL	3fd459ce7c0f	 SLO abs Error 1 -------- 06-abs_xy 1F SLO abs,X 1B SLO abs,Y Error 1 -------- 07-ind_x 03 SLO (z,X)
+blargg_nes_cpu_test5/official.nes	ntsc	LOOK	85586666d883	y 07-ind_x 08-ind_y 09-branches 10-stack 11-special ----------------------------- All tests complete
+blargg_ppu_tests_2005.09.15b/palette_ram.nes	ntsc	pass	03f758bf7813	$01
+blargg_ppu_tests_2005.09.15b/power_up_palette.nes	ntsc	FAIL	1406c7821767	$02
+blargg_ppu_tests_2005.09.15b/sprite_ram.nes	ntsc	FAIL	1406c7821767	$02
+blargg_ppu_tests_2005.09.15b/vbl_clear_time.nes	ntsc	FAIL	1406c7821767	$02
+blargg_ppu_tests_2005.09.15b/vram_access.nes	ntsc	pass	03f758bf7813	$01
+branch_timing_tests/1.Branch_Basics.nes	ntsc	pass	6de4f8d34da1	BRANCH TIMING BASICS PASSED
+branch_timing_tests/2.Backward_Branch.nes	ntsc	pass	ed2614e51ebf	BACKWARD BRANCH TIMING PASSED
+branch_timing_tests/3.Forward_Branch.nes	ntsc	pass	ca6e2bc80812	FORWARD BRANCH TIMING PASSED
+cpu_dummy_reads/cpu_dummy_reads.nes	ntsc	FAIL	ccdd766d8665	STA abs,x cpu_dummy_reads Error 4
+cpu_dummy_writes/cpu_dummy_writes_oam.nes	ntsc	FAIL 2		his test can be used to see if the CPU in the emulator is built properly. [0;37m[0;37mTesting OAM. The screen will go blank for a moment now. [0;37m[0;33mFA
+cpu_dummy_writes/cpu_dummy_writes_ppumem.nes	ntsc	CRASH	cda92d052019	Unhandled exception. ExcCode=8 EPC=$ffffffff800041d8  BadVAddr=$00000000ffffffff $00000080 $0000a6c8$00000000$0000003f  
+cpu_exec_space/test_cpu_exec_space_apu.nes	ntsc	FAIL 2		[0;37mERROR [0;33mMysteriously Landed at $B836[0;37m Program flow did not follow the planned path, for a number of different possible reasons. [0;37m Failure
+cpu_exec_space/test_cpu_exec_space_ppuio.nes	ntsc	FAIL 3		37m PPU open bus implementation is missing or incomplete: A write to $2003, followed by a read from $2001 should return the same value as was written. Failed #3
+cpu_interrupts_v2/cpu_interrupts.nes	ntsc	FAIL 1		CLI SEI should allow only one IRQ just after SEI 1-cli_latency Failed #5 While running test 1 of 5
+cpu_interrupts_v2/rom_singles/1-cli_latency.nes	ntsc	FAIL 5		CLI SEI should allow only one IRQ just after SEI 1-cli_latency Failed #5
+cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes	ntsc	FAIL 1		NMI BRK 00 37 36 00 36 36 00 36 36 00 36 36 00 36 36 00 37 36 00 37 36 00 37 36 00 37 36 00 37 36 00 FB442F21 2-nmi_and_brk Failed
+cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes	ntsc	FAIL 1		NMI BRK 31 00 31 00 35 31 35 31 35 31 35 31 35 31 35 31 35 31 35 31 35 31 35 31 4CC3948B 3-nmi_and_irq Failed
+cpu_interrupts_v2/rom_singles/4-irq_and_dma.nes	ntsc	FAIL 1		1 +0 1 +1 1 +2 1 +3 1 +4 2 +5 2 +6 4 +7 4 +8 7 +9 7 +10 8 +11 8 +12 8 +13 ... 8 +524 8 +525 8 +526 9 +527 F86FF84A 4-irq_and_dma Failed
+cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes	ntsc	FAIL 1		test_jmp T+ CK PC 00 06 04 01 06 04 02 06 04 03 05 04 04 06 07 05 06 07 06 06 08 07 06 08 08 05 08 09 06 08 C75F0C45 5-branch_delays_irq Failed
+cpu_reset/ram_after_reset.nes	ntsc	RESET	88f6113e89b6	Press reset AFTER this message disappears
+cpu_reset/registers.nes	ntsc	FAIL 2		A X Y P S 00 00 00 36 FF 36DCA954 At power A,X,Y=0 P=$34 S=$FD registers Failed #2
+cpu_timing_test6/cpu_timing_test.nes	ntsc	pass	2c21a3da79a5	6502 TIMING TEST (16 SECONDS) OFFICIAL INSTRUCTIONS ONLY PASSED
+dmc_dma_during_read4/dma_2007_read.nes	ntsc	LOOK	fc64f4d0afcc	11 22 11 22 11 22 11 22 11 22 498C5C5F
+dmc_dma_during_read4/dma_2007_write.nes	ntsc	pass	6082f61bb4f7	 66 77 11 11 AA 33 44 55 66 77 11 11 AA 33 44 55 66 77 11 11 AA 33 44 55 66 77 dma_2007_write Passed
+dmc_dma_during_read4/dma_4016_read.nes	ntsc	FAIL	a3fd1f71f319	08 08 08 08 08 FBF7C7B1 dma_4016_read Failed
+dmc_dma_during_read4/double_2007_read.nes	ntsc	LOOK	51c4584cb904	22 33 44 55 66 33 44 55 66 77 D84F6815
+dmc_dma_during_read4/read_write_2007.nes	ntsc	FAIL	8c0d889f739e	33 11 22 33 09 55 66 77 22 11 22 09 44 55 66 77 3D796D39 read_write_2007 Failed
+dmc_tests/buffer_retained.nes	ntsc	LOOK	88f6113e89b6	
+dmc_tests/latency.nes	ntsc	LOOK	88f6113e89b6	
+dmc_tests/status.nes	ntsc	LOOK	88f6113e89b6	
+dmc_tests/status_irq.nes	ntsc	LOOK	88f6113e89b6	
+dpcmletterbox/dpcmletterbox.nes	ntsc	LOOK	7895a59297ba	 A A A @ @ @ \ A A A ] @ @ @ N @ @nd` @tP A A A O A Aoea AuQ
+exram/mmc5exram.nes	ntsc	CRASH	4d5442e9d2f8	Unsupported MMC5 CHR mode: $0 Neon64 2.0-WIP       Sums $910b0045 $72977734  
+full_palette/flowing_palette.nes	ntsc	LOOK	88f6113e89b6	
+full_palette/full_palette.nes	ntsc	LOOK	88f6113e89b6	
+full_palette/full_palette_smooth.nes	ntsc	LOOK	88f6113e89b6	
+instr_misc/instr_misc.nes	ntsc	FAIL 1		STA abs,x 03-dummy_reads Failed #4 While running test 3 of 4
+instr_misc/rom_singles/01-abs_x_wrap.nes	ntsc	pass		01-abs_x_wrap Passed
+instr_misc/rom_singles/02-branch_wrap.nes	ntsc	pass		02-branch_wrap Passed
+instr_misc/rom_singles/03-dummy_reads.nes	ntsc	FAIL 4		STA abs,x 03-dummy_reads Failed #4
+instr_misc/rom_singles/04-dummy_reads_apu.nes	ntsc	FAIL 2		9D 99 91 Official opcodes failed 04-dummy_reads_apu Failed #2
+instr_test-v3/all_instrs.nes	ntsc	pass		All 15 tests passed
+instr_test-v3/official_only.nes	ntsc	pass		All 15 tests passed
+instr_test-v3/rom_singles/01-implied.nes	ntsc	pass		01-implied Passed
+instr_test-v3/rom_singles/02-immediate.nes	ntsc	pass		02-immediate Passed
+instr_test-v3/rom_singles/03-zero_page.nes	ntsc	pass		03-zero_page Passed
+instr_test-v3/rom_singles/04-zp_xy.nes	ntsc	pass		04-zp_xy Passed
+instr_test-v3/rom_singles/05-absolute.nes	ntsc	pass		05-absolute Passed
+instr_test-v3/rom_singles/06-abs_xy.nes	ntsc	pass		06-abs_xy Passed
+instr_test-v3/rom_singles/07-ind_x.nes	ntsc	pass		07-ind_x Passed
+instr_test-v3/rom_singles/08-ind_y.nes	ntsc	pass		08-ind_y Passed
+instr_test-v3/rom_singles/09-branches.nes	ntsc	pass		09-branches Passed
+instr_test-v3/rom_singles/10-stack.nes	ntsc	pass		10-stack Passed
+instr_test-v3/rom_singles/11-jmp_jsr.nes	ntsc	pass		11-jmp_jsr Passed
+instr_test-v3/rom_singles/12-rts.nes	ntsc	pass		12-rts Passed
+instr_test-v3/rom_singles/13-rti.nes	ntsc	pass		13-rti Passed
+instr_test-v3/rom_singles/14-brk.nes	ntsc	pass		14-brk Passed
+instr_test-v3/rom_singles/15-special.nes	ntsc	pass		15-special Passed
+instr_test-v5/all_instrs.nes	ntsc	pass		All 16 tests passed
+instr_test-v5/official_only.nes	ntsc	pass		All 16 tests passed
+instr_test-v5/rom_singles/01-basics.nes	ntsc	pass		01-basics Passed
+instr_test-v5/rom_singles/02-implied.nes	ntsc	pass		02-implied Passed
+instr_test-v5/rom_singles/03-immediate.nes	ntsc	pass		03-immediate Passed
+instr_test-v5/rom_singles/04-zero_page.nes	ntsc	pass		04-zero_page Passed
+instr_test-v5/rom_singles/05-zp_xy.nes	ntsc	pass		05-zp_xy Passed
+instr_test-v5/rom_singles/06-absolute.nes	ntsc	pass		06-absolute Passed
+instr_test-v5/rom_singles/07-abs_xy.nes	ntsc	pass		07-abs_xy Passed
+instr_test-v5/rom_singles/08-ind_x.nes	ntsc	pass		08-ind_x Passed
+instr_test-v5/rom_singles/09-ind_y.nes	ntsc	pass		09-ind_y Passed
+instr_test-v5/rom_singles/10-branches.nes	ntsc	pass		10-branches Passed
+instr_test-v5/rom_singles/11-stack.nes	ntsc	pass		11-stack Passed
+instr_test-v5/rom_singles/12-jmp_jsr.nes	ntsc	pass		12-jmp_jsr Passed
+instr_test-v5/rom_singles/13-rts.nes	ntsc	pass		13-rts Passed
+instr_test-v5/rom_singles/14-rti.nes	ntsc	pass		14-rti Passed
+instr_test-v5/rom_singles/15-brk.nes	ntsc	pass		15-brk Passed
+instr_test-v5/rom_singles/16-special.nes	ntsc	pass		16-special Passed
+instr_timing/instr_timing.nes	ntsc	RUNNING	88f6113e89b6	t Takes about 25 seconds. Doesn't time the 8 branches and 12 illegal instructions. Official instructions... NOPs and alternate SBC... Unofficial instructions...
+instr_timing/rom_singles/1-instr_timing.nes	ntsc	pass		ds. Doesn't time the 8 branches and 12 illegal instructions. Official instructions... NOPs and alternate SBC... Unofficial instructions... 1-instr_timing Passed
+instr_timing/rom_singles/2-branch_timing.nes	ntsc	pass		2-branch_timing Passed
+m22chrbankingtest/0-127.nes	ntsc	CRASH	c736a0313765	Unsupported mapper: 22 Neon64 2.0-WIP       Sums $910b0045 $72977734  
+mmc3_irq_tests/1.Clocking.nes	ntsc	FAIL	a5cd6c7bcbd5	MMC3 IRQ COUNTER FAILED #3
+mmc3_irq_tests/2.Details.nes	ntsc	FAIL	8d181d6f7f19	MMC3 IRQ COUNTER DETAILS FAILED #2
+mmc3_irq_tests/3.A12_clocking.nes	ntsc	FAIL	a346d3463aa7	MMC3 IRQ COUNTER A12 FAILED #4
+mmc3_irq_tests/4.Scanline_timing.nes	ntsc	FAIL	9566c6f3c4fa	MMC3 IRQ TIMING FAILED #3
+mmc3_irq_tests/5.MMC3_rev_A.nes	ntsc	FAIL	0689ef6aa42d	MMC3 IRQ COUNTER REVISION A FAILED #2
+mmc3_irq_tests/6.MMC3_rev_B.nes	ntsc	FAIL	4d78eac3595d	MMC3 IRQ COUNTER REVISION B FAILED #2
+mmc3_test/1-clocking.nes	ntsc	FAIL 3		Should decrement when A12 is toggled via PPUADDR 1-clocking Failed #3
+mmc3_test/2-details.nes	ntsc	FAIL 2		Counter isn't working when reloaded with 255 2-details Failed #2
+mmc3_test/3-A12_clocking.nes	ntsc	FAIL 4		Should be clocked when A12 changes to 1 via PPUADDR write 3-A12_clocking Failed #4
+mmc3_test/4-scanline_timing.nes	ntsc	FAIL 14		IRQ never occurred 4-scanline_timing Failed #14
+mmc3_test/5-MMC3.nes	ntsc	FAIL 2		Should reload and set IRQ every clock when reload is 0 5-MMC3 Failed #2
+mmc3_test/6-MMC6.nes	ntsc	FAIL 2		IRQ should be set when reloading to 0 after clear 6-MMC6 Failed #2
+mmc3_test_2/rom_singles/1-clocking.nes	ntsc	FAIL 3		Should decrement when A12 is toggled via PPUADDR 1-clocking Failed #3
+mmc3_test_2/rom_singles/2-details.nes	ntsc	FAIL 2		Counter isn't working when reloaded with 255 2-details Failed #2
+mmc3_test_2/rom_singles/3-A12_clocking.nes	ntsc	FAIL 4		Should be clocked when A12 changes to 1 via PPUADDR write 3-A12_clocking Failed #4
+mmc3_test_2/rom_singles/4-scanline_timing.nes	ntsc	FAIL 14		IRQ never occurred 4-scanline_timing Failed #14
+mmc3_test_2/rom_singles/5-MMC3.nes	ntsc	FAIL 2		Should reload and set IRQ every clock when reload is 0 5-MMC3 Failed #2
+mmc3_test_2/rom_singles/6-MMC3_alt.nes	ntsc	FAIL 2		IRQ shouldn't be set when reloading to 0 due to counter naturally reaching 0 previously 6-MMC3_alt Failed #2
+mmc5test/mmc5test.nes	ntsc	CRASH	643ac9d93bd8	Unsupported MMC5 PRG mode: 0 Neon64 2.0-WIP       Sums $910b0045 $72977734  
+mmc5test_v2/mmc5test.nes	ntsc	LOOK	bd2aa5770f4d	########################### ################################
+nes15-1.0.0/nes15-NTSC.nes	ntsc	LOOK	ba355034591d	 ac ac qs qs V1.0.0 @2011 MATHEW BRENAMAN MUSIC FROM BWV 558
+nes15-1.0.0/nes15-PAL.nes	pal	LOOK	ba355034591d	 ac ac qs qs V1.0.0 @2011 MATHEW BRENAMAN MUSIC FROM BWV 558
+nes_instr_test/rom_singles/01-implied.nes	ntsc	pass		01-implied Passed
+nes_instr_test/rom_singles/02-immediate.nes	ntsc	pass		02-immediate Passed
+nes_instr_test/rom_singles/03-zero_page.nes	ntsc	FAIL 1		07 SLO z 03-zero_page Failed
+nes_instr_test/rom_singles/04-zp_xy.nes	ntsc	FAIL 1		17 SLO z,X 04-zp_xy Failed
+nes_instr_test/rom_singles/05-absolute.nes	ntsc	FAIL 1		0F SLO abs 05-absolute Failed
+nes_instr_test/rom_singles/06-abs_xy.nes	ntsc	FAIL 1		1F SLO abs,X 1B SLO abs,Y 06-abs_xy Failed
+nes_instr_test/rom_singles/07-ind_x.nes	ntsc	FAIL 1		03 SLO (z,X) 07-ind_x Failed
+nes_instr_test/rom_singles/08-ind_y.nes	ntsc	FAIL 1		13 SLO (z),Y 08-ind_y Failed
+nes_instr_test/rom_singles/09-branches.nes	ntsc	pass		09-branches Passed
+nes_instr_test/rom_singles/10-stack.nes	ntsc	pass		10-stack Passed
+nes_instr_test/rom_singles/11-special.nes	ntsc	pass		11-special Passed
+nmi_sync/demo_ntsc.nes	ntsc	LOOK	d5b5d80fabee	
+nmi_sync/demo_pal.nes	pal	LOOK	2dbecb5383de	
+nrom368/fail368.nes	ntsc	LOOK	b8b2a323807e	<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+nrom368/test1.nes	ntsc	CRASH	102417bf5a12	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $910b0045 $72977734  
+ny2011/ny2011.nes	ntsc	LOOK	56bc5041469c	'() !"#$%&'() !"#$%&'() !"#$ *+,-.%&'()*+,-. %&'()*+,-.%&'()
+oam_read/oam_read.nes	ntsc	FAIL 1		**************** **************** **************** **************** **************** **************** **************** **************** FEF6F55C oam_read Failed
+oam_stress/oam_stress.nes	ntsc	FAIL 1		************** **************** **************** **************** **************** **************** **************** **************** C1DE10B3 oam_stress Failed
+pal_apu_tests/01.len_ctr.nes	pal	pass	fdff59c54593	APU LENGTH COUNTER PASSED
+pal_apu_tests/02.len_table.nes	pal	pass	f5d7cf2985aa	APU LENGTH TABLE PASSED
+pal_apu_tests/03.irq_flag.nes	pal	FAIL	b85367599672	APU FRAME IRQ FLAG FAILED: #6
+pal_apu_tests/04.clock_jitter.nes	pal	FAIL	bb485ddac0c6	APU CLOCK JITTER FAILED: #2
+pal_apu_tests/05.len_timing_mode0.nes	pal	FAIL	78a5e6ae6d8c	APU MODE 0 LENGTH TIMING FAILED: #2
+pal_apu_tests/06.len_timing_mode1.nes	pal	FAIL	716d3e5c2f3c	APU MODE 1 LENGTH TIMING FAILED: #2
+pal_apu_tests/07.irq_flag_timing.nes	pal	FAIL	4303e9d63693	APU FRAME IRQ FLAG TIMING FAILED: #2
+pal_apu_tests/08.irq_timing.nes	pal	FAIL	b5034474c2b6	APU FRAME IRQ TIMING FAILED: #2
+pal_apu_tests/10.len_halt_timing.nes	pal	FAIL	3e72c91c990e	APU LENGTH HALT TIMING FAILED: #2
+pal_apu_tests/11.len_reload_timing.nes	pal	FAIL	a85a94654e70	APU LENGTH RELOAD TIMING FAILED: #2
+ppu_open_bus/ppu_open_bus.nes	ntsc	FAIL 2		Write to any PPU register should set decay value ppu_open_bus Failed #2
+ppu_read_buffer/test_ppu_read_buffer.nes	ntsc	FAIL 17		ith ROM [0;33m OK [0;33m OK [0;37mDMA + PPU bus[0;37m FAIL[0;33m OK Side-effect failure: 0 reads seen, 32 expected. [0;37mDMA with RAM [0;37m------------
+ppu_vbl_nmi/ppu_vbl_nmi.nes	ntsc	FAIL 1		T+ 1 2 00 - V 01 - V 02 - V 03 - V 04 - V 05 V - 06 V - 07 V - 08 V - 4103C340 02-vbl_set_time Failed While running test 2 of 10
+ppu_vbl_nmi/rom_singles/01-vbl_basics.nes	ntsc	pass		01-vbl_basics Passed
+ppu_vbl_nmi/rom_singles/02-vbl_set_time.nes	ntsc	FAIL 1		T+ 1 2 00 - V 01 - V 02 - V 03 - V 04 - V 05 V - 06 V - 07 V - 08 V - 4103C340 02-vbl_set_time Failed
+ppu_vbl_nmi/rom_singles/03-vbl_clear_time.nes	ntsc	FAIL 1		00 V 01 V 02 V 03 V 04 V 05 - 06 - 07 - 08 - 06C2316A 03-vbl_clear_time Failed
+ppu_vbl_nmi/rom_singles/04-nmi_control.nes	ntsc	pass		04-nmi_control Passed
+ppu_vbl_nmi/rom_singles/05-nmi_timing.nes	ntsc	FAIL 1		00 4 01 4 02 4 03 4 04 3 05 3 06 3 07 3 08 3 09 3 ACB887C4 05-nmi_timing Failed
+ppu_vbl_nmi/rom_singles/06-suppression.nes	ntsc	FAIL 1		00 - N 01 - N 02 - N 03 - N 04 - N 05 V N 06 V N 07 V N 08 V N 09 V N 3FE15516 06-suppression Failed
+ppu_vbl_nmi/rom_singles/07-nmi_on_timing.nes	ntsc	pass		00 N 01 N 02 N 03 N 04 N 05 - 06 - 07 - 08 - 07-nmi_on_timing Passed
+ppu_vbl_nmi/rom_singles/08-nmi_off_timing.nes	ntsc	FAIL 1		03 - 04 N 05 N 06 N 07 N 08 N 09 N 0A N 0B N 0C N 6CB785AD 08-nmi_off_timing Failed
+ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes	ntsc	pass		00 01 01 02 09-even_odd_frames Passed
+ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes	ntsc	FAIL 2		09 Clock is skipped too soon, relative to enabling BG 10-even_odd_timing Failed #2
+read_joy3/count_errors.nes	ntsc	LOOK	d5fe67c7b9ff	------------------------- ------------------------------ ------------------------ Conflicts: 0/1000-
+read_joy3/count_errors_fast.nes	ntsc	FAIL	e24b7a121299	----------------------------- ------------------------------ ------------------------ Errors: 0/1000
+read_joy3/test_buttons.nes	ntsc	LOOK	a222200ff3dd	Press indicated buttons A
+read_joy3/thorough_test.nes	ntsc	pass	26405eceb2f0	thorough_test Passed
+scanline/scanline.nes	ntsc	LOOK	07ee3f862b78	 the VRAM address at | ****** the proper locations. | ******
+scanline-a1/scanline.nes	ntsc	LOOK	07ee3f862b78	 the VRAM address at | ****** the proper locations. | ******
+scrolltest/scroll.nes	ntsc	LOOK	78499a8d82d6	
+soundtest/SNDTEST.NES	ntsc	LOOK	a840b7b95d4e	* * !* "* #*
+sprdma_and_dmc_dma/sprdma_and_dmc_dma.nes	ntsc	FAIL 1		d 527 0A OAM differed 527 0B OAM differed 527 0C OAM differed 527 0D OAM differed 527 0E OAM differed 527 0F OAM differed 527 C60C4111 SPRDMA and DMC DMA Failed
+sprdma_and_dmc_dma/sprdma_and_dmc_dma_512.nes	ntsc	FAIL 1		d 527 0A OAM differed 527 0B OAM differed 527 0C OAM differed 527 0D OAM differed 527 0E OAM differed 527 0F OAM differed 527 C60C4111 SPRDMA and DMC DMA Failed
+sprite_hit_tests_2005.10.05/01.basics.nes	ntsc	FAIL	3930295fe6f3	SPRITE HIT BASICS FAILED #4
+sprite_hit_tests_2005.10.05/02.alignment.nes	ntsc	FAIL	8639d1841c20	SPRITE HIT ALIGNMENT FAILED #3
+sprite_hit_tests_2005.10.05/03.corners.nes	ntsc	pass	cc2ac4b3d468	SPRITE HIT CORNERS PASSED
+sprite_hit_tests_2005.10.05/04.flip.nes	ntsc	pass	6415a53d9f1f	SPRITE HIT FLIPPING PASSED
+sprite_hit_tests_2005.10.05/05.left_clip.nes	ntsc	FAIL	d0f3d7512d1f	SPRITE HIT LEFT CLIPPING FAILED #2
+sprite_hit_tests_2005.10.05/06.right_edge.nes	ntsc	FAIL	b5eac0d41fa2	SPRITE HIT RIGHT EDGE FAILED #4
+sprite_hit_tests_2005.10.05/07.screen_bottom.nes	ntsc	pass	ae0f25db7e52	SPRITE HIT SCREEN BOTTOM PASSED
+sprite_hit_tests_2005.10.05/08.double_height.nes	ntsc	FAIL	7928fc030ec4	SPRITE HIT DOUBLE HEIGHT FAILED #2
+sprite_hit_tests_2005.10.05/09.timing_basics.nes	ntsc	FAIL	f54fdd08de96	SPRITE HIT TIMING FAILED #9
+sprite_hit_tests_2005.10.05/10.timing_order.nes	ntsc	FAIL	e3f9af8056d3	SPRITE HIT ORDER FAILED #6
+sprite_hit_tests_2005.10.05/11.edge_timing.nes	ntsc	FAIL	437813905cbd	SPRITE HIT EDGE TIMING FAILED #2
+sprite_overflow_tests/1.Basics.nes	ntsc	FAIL	38a47bffc6a1	SPRITE OVERFLOW BASICS FAILED: #2
+sprite_overflow_tests/2.Details.nes	ntsc	FAIL	ad2dd55a0096	SPRITE OVERFLOW DETAILS FAILED: #2
+sprite_overflow_tests/3.Timing.nes	ntsc	FAIL	c7142ae2e331	SPRITE OVERFLOW TIMING FAILED: #3
+sprite_overflow_tests/4.Obscure.nes	ntsc	FAIL	e57b2c89ccbd	SPRITE OVERFLOW OBSCURE FAILED: #2
+sprite_overflow_tests/5.Emulator.nes	ntsc	FAIL	9a6aafb81847	SPRITE OVERFLOW EMULATION FAILED: #2
+spritecans-2011/spritecans.nes	ntsc	LOOK	513ad0a3a770	WRITTEN BY RAY LYNCH `abcdefghgijk l2000-2011 DAMIAN YERRICK
+stars_se/StarsSE.NES	ntsc	LOOK	317f2ebd3034	en!
+stomper/smwstomp.nes	ntsc	LOOK	8d3df27e4b57	KKKKKKKKKKKKKKKKKKKKKKKKKKK KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+stress/NEStress.NES	ntsc	LOOK	dc16d1f6754e	---------------- 1 0 1 0 1 0 1 0 1 0 1 01234 Last Line 78901
+tutor/tutor.nes	ntsc	LOOK	d2ae5e49818e	ROM COMMODORE BUSINESS MACHINES (C64'S CHARACTER ROM) READY.
+tvpassfail/tv.nes	ntsc	LOOK	654f1be4718e	HIS GOES DOUBLE FOR PEOPLE WITH EPILEPSY. PRESS START BUTTON
+vaus-test/vaus-test.nes	ntsc	LOOK	d79a4066ef23	
+vbl_nmi_timing/1.frame_basics.nes	ntsc	pass	3e78aff775ba	PPU FRAME BASICS PASSED
+vbl_nmi_timing/2.vbl_timing.nes	ntsc	FAIL	c22a51d34cfe	VBL TIMING FAILED #8
+vbl_nmi_timing/3.even_odd_frames.nes	ntsc	FAIL	eb36e16bbf40	EVEN ODD FRAMES FAILED #3
+vbl_nmi_timing/4.vbl_clear_timing.nes	ntsc	FAIL	48427a061bc4	VBL CLEAR TIMING FAILED #4
+vbl_nmi_timing/5.nmi_suppression.nes	ntsc	FAIL	f0d010fbfba9	NMI SUPPRESSION FAILED #3
+vbl_nmi_timing/6.nmi_disable.nes	ntsc	FAIL	46895b107038	NMI DISABLE FAILED #2
+vbl_nmi_timing/7.nmi_timing.nes	ntsc	FAIL	e2b49cf1e0b5	NMI TIMING FAILED #7
+volume_tests/volumes.nes	ntsc	LOOK	88f6113e89b6	
+window5/colorwin_ntsc.nes	ntsc	LOOK	133de142a70f	``````````````````````````` ````````````````````````````````
+window5/colorwin_pal.nes	pal	LOOK	1bdb163d83e9	``````````````````````````` ````````````````````````````````
