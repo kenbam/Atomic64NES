@@ -50,6 +50,16 @@ Init:
 
 // RAM at $6000, and the ROM starts in its first half
 init_153:
+// Its only game, Famicom Jump II, plays sound from this RAM before it sets it up. It hangs when the
+// RAM starts with zeros. A save is loaded over this.
+  la t0, nes_extra_ram
+  lli t1, nes_extra_ram_size / 8
+  daddi t2, r0, -1
+-
+  sd t2, 0 (t0)
+  addi t1, -1
+  bnez t1,-
+  addi t0, 8
   lli a1, 0b1111
   lw ra, -8 (sp)
   addi sp, -8

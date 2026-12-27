@@ -16,7 +16,6 @@ What it adds to Neon64 2.0:
 Not there yet:
 
 - The second memory chip of one Datach game.
-- Famicom Jump II stops with an error.
 - Colors change between lines, not inside one. When the fine horizontal scroll changes inside a line, the edges of tile colors can be up to 7 pixels off there.
 
 `docs/matrix.txt` has the results of the public NES test ROMs, made by `tools/test/matrix.py` in an N64 emulator. Each of these programs checks one behavior of the console, often to a single cycle, and many games never depend on it. So the share that passes says how exact the emulation is. It says nothing about how many games run.
