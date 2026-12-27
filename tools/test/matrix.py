@@ -101,7 +101,10 @@ def run(test):
     if os.path.exists(out + '/end.ppm'):
         picture = hashlib.sha1(open(out + '/end.ppm', 'rb').read()).hexdigest()[:12]
     text = screen(log)
+    starts = open(out + '/stdout.txt', errors='replace').read().count('Welcome to Neon64!') if os.path.exists(out + '/stdout.txt') else 0
     if crash: result, note = 'CRASH', crash[0][:120]
+    elif starts > (2 if region == 'pal' else 1): result, note = 'CRASH', f'started {starts} times'
+    elif not picture and not (s and s[0] < 0x80): result, note = 'UNFINISHED', text[-60:]
     elif s:
         result = 'pass' if s[0] == 0 else 'RUNNING' if s[0] == 0x80 else 'RESET' if s[0] == 0x81 else 'FAIL %d' % s[0]
         note = re.sub(r'\s+', ' ', s[1]).strip()[-160:]
@@ -128,3 +131,5 @@ with concurrent.futures.ThreadPoolExecutor(a.j) as pool: lines = list(pool.map(r
 with open(os.path.join(a.out, 'matrix.txt'), 'w') as f: f.write('\n'.join(lines) + '\n')
 passed = sum('\tpass\t' in x for x in lines)
 print(f'{passed} of {len(lines)} pass')
+stopped = [x.split('\t')[0] for x in lines if x.split('\t')[2] in ('CRASH', 'UNFINISHED')]
+if stopped: print('did not finish:', ', '.join(stopped))
