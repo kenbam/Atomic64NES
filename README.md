@@ -166,6 +166,7 @@ In the profile bars, APU task time is grey. This usually doesn't show up much on
 - `rsp.asm`: RSP init, runs completion vectors on interrupt and restarts (unless idle), restarts on incoming request if idle.
 - `si.asm`: Controller access, async
 - `vi.asm`: Video init and scheduling, simple double frame buffer, RDP interrupt handler scheduling several dlists, text blitting with CPU and RDP
+- `rdp_start.asm`: Starts a display list only when the RDP's pipeline is empty. The interrupt after a Full Sync can come a little earlier, and a command sent then can stop the RDP until power off.
 
 ### Emulation
 
@@ -181,6 +182,9 @@ In the profile bars, APU task time is grey. This usually doesn't show up much on
 
 - `ppu.asm`: Shell for PPU task overlays, init, register read/write handlers.
 - `ppu_task.asm`: PPU task, which builds conv buffers to send to the ucode.
+- `data_access.asm`: How the address moves when the 6502 uses $2007 while the picture is drawn.
+- `bg_off.asm`: Writes to $2001. Turns the background off at once, not at the next tile.
+- `line_end.asm`: Ends a line before a register write that comes after it.
 - `ppu_tables.asm`: RGB palette LUT, bit reversal for horizontal sprite flip
 - `ucode_ppu.asm`: PPU ucode task, tile conversion and sprite blitting
 - `ucode_tables.asm`: Mostly constants to be loaded into VU registers for tile conversion. Also APU sequencer and mixer tables.
