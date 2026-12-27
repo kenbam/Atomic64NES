@@ -1,9 +1,16 @@
 // Starts a list when the RDP is done with everything before it. After a SYNC_FULL the BUSY flag goes off
 // before the pipeline is empty, and commands that come then can hang the RDP until power off.
 // The interrupt of the SYNC_FULL comes late enough, so this normally looks at the status once.
-// If the RDP doesn't get ready, nothing is sent.
+// If the RDP doesn't get ready, nothing is sent. When that happens many times in a row, the flags mean
+// nothing on this machine, and the lists go out without looking at them.
+
+constant max_refused(16)
 
 macro wait_for_rdp(base, status, tries, not_ready) {
+  la {base}, rdp_refused
+  lw {tries}, 0 ({base})
+  subi {tries}, max_refused
+  beqz {tries},++
   lui {base}, DPC_BASE
   lli {tries}, 0x400                // well below a millisecond, interrupts are off
 -
@@ -15,6 +22,9 @@ macro wait_for_rdp(base, status, tries, not_ready) {
   nop
   j {not_ready}
   nop
++
+  la {tries}, rdp_refused
+  sw r0, 0 ({tries})
 +
 }
 
@@ -39,6 +49,10 @@ dlist_not_ready:
   lw t0, 0 (t0)
   beqz t0, send_dlist
   nop
+  la t0, rdp_refused
+  lw v1, 0 (t0)
+  addi v1, 1
+  sw v1, 0 (t0)
 // The caller tries again
   lli t0, -1
   ls_gp(sb t0, running_dlist_idx)
@@ -62,8 +76,13 @@ next_not_started:
   sll t0, 3
   add t0, gp
   sw r0, dlists + 0 - gp_base (t0)
+  la t0, rdp_refused
+  lw k0, 0 (t0)
+  addi k0, 1
+  sw k0, 0 (t0)
   lli t0, -1
   j dp_interrupt_done
   ls_gp(sb t0, running_dlist_idx)
 
 dlist_sent:; dw 0
+rdp_refused:; dw 0       // times in a row that the RDP did not get ready
