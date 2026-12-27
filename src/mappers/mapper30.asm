@@ -11,6 +11,20 @@ Init:
   jal Write
   lli cpu_t0, 0
 
+// Boards whose program can be written have the register at $C000 only
+  ls_gp(lbu t0, flags6)
+  andi t0, 0b10
+  beqz t0,+
+  la_gp(t0, WriteFlash)
+  lli t1, 0x3f * 4
+-
+  sw t0, cpu_write_map + 0x80 * 4 (t1)
+  bnez t1,-
+  addi t1, -4
+  jal InitFlash
+  nop
++
+
   lw ra, -8 (sp)
   jr ra
   addi sp, -8
@@ -70,6 +84,15 @@ one_screen:
 // Tail call
   j SingleScreenMirroring
   addi sp, -8
+
+WriteFlash:
+  ls_gp(lbu a1, uxrom_prgrom_bank)
+  andi t0, cpu_t1, 0x3fff
+  sll a1, prgrom_page_shift
+  j FlashWrite
+  or a1, t0
+
+include "lib/flash.asm"
 }
 
 begin_bss()

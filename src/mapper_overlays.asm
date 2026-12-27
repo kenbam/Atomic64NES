@@ -96,6 +96,8 @@ begin_overlay(namco)
 include "mappers/namco.asm"
 begin_overlay(latches)
 include "mappers/latches.asm"
+begin_overlay(gtrom)
+include "mappers/gtrom.asm"
 begin_overlay(action53)
 include "mappers/action53.asm"
 begin_overlay(chinese)

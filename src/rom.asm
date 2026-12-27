@@ -239,6 +239,7 @@ rom_fits:
 
 
 // Handle mapper
+  ls_gp(sw r0, save_loaded_cb)
   ls_gp(lbu t0, flags6)
   ls_gp(lbu t1, flags7)
 
@@ -465,7 +466,7 @@ macro latch_boards(evaluate first, evaluate last) {
   latch_boards(97, 97)
   latch_boards(101, 101)
   latch_boards(107, 107)
-  latch_boards(111, 111)
+  shared_board(111, 111, gtrom, MapperGTROM.Init)
   latch_boards(113, 113)
   latch_boards(133, 133)
   latch_boards(140, 140)
@@ -520,6 +521,11 @@ mapper_ok:
   beqz t0,+
   nop
   jal LoadExtraRAMFromSRAM
+  nop
+  ls_gp(lw t0, save_loaded_cb)
+  beqz t0,+
+  nop
+  jalr t0
   nop
 +
   jal AutoSave.Init
@@ -746,6 +752,7 @@ chrrom_start:; dw 0
 prgrom_mask:; dw 0
 chrrom_mask:; dw 0
 save_ram_8k_addr:; dw 0
+save_loaded_cb:; dw 0     // for a mapper that keeps something else than RAM in the save
 
 uxrom_prgrom_vaddr:;  dw 0
 uxrom_prgrom_bank:; db 0

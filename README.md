@@ -11,13 +11,13 @@ What it adds to Neon64 2.0:
 - The sound chips of the VRC6, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
 - Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
+- Homebrew on GTROM and UNROM 512 boards keeps what it writes to its flash, as far as it fits into the 8 KB of a save.
 
 Not there yet:
 
 - The FM sound of the VRC7 and the second memory chip of one Datach game.
 - Famicom Jump II stops with an error.
 - Colors and the fine horizontal scroll change between lines, not inside one.
-- The flash of GTROM and UNROM 512 cartridges can't be written, so these games don't keep their saves.
 
 `docs/matrix.txt` has the results of the public NES test ROMs, made by `tools/test/matrix.py` in an N64 emulator. Each of these programs checks one behavior of the console, often to a single cycle, and many games never depend on it. So the share that passes says how exact the emulation is. It says nothing about how many games run.
 
