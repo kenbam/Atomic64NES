@@ -409,6 +409,7 @@ shared_boards:
   mmc3_outer_board(47)
   mmc3_outer_board(115)
   mmc3_outer_board(189)
+  mmc3_outer_board(224)
   sachen_boards(36, 36)
   sachen_boards(132, 132)
   sachen_boards(136, 139)

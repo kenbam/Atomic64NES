@@ -1,4 +1,4 @@
-// Boards with an MMC3 and a second register that selects a part of the ROM: mappers 37, 45, 47, 115 and 189
+// Boards with an MMC3 and a second register that selects a part of the ROM: mappers 37, 45, 47, 115, 189 and 224
 //
 // PRG bank = bank & outer_prg_and | outer_prg_or | window & outer_prg_slot, in 8K
 // CHR bank = bank & outer_chr_and | outer_chr_or, in 1K
@@ -40,6 +40,8 @@ SetOuter:
   beqz t1, Outer47
   addi t1, t0, -115
   beqz t1, Outer115
+  addi t1, t0, -224
+  beqz t1, Outer224
   nop
 
 // 189: 32K banks, either half of the value
@@ -56,6 +58,8 @@ SetOuter:
 // Three games: 64K, 64K and 128K
 Outer37:
   andi t0, cpu_t0, 0b111
+OuterTable:
+  move t4, t0
   la_gp(t1, outer37_banks)
   sll t0, 1
   addu t1, t0
@@ -63,7 +67,7 @@ Outer37:
   lbu t3, 1 (t1)
   ls_gp(sb t2, outer_prg_and)
   ls_gp(sb t3, outer_prg_or)
-  andi t0, cpu_t0, 0b100
+  andi t0, t4, 0b100
   sll t0, 7 - 2
   ls_gp(sh t0, outer_chr_or)
   lli t0, 0x7f
@@ -71,18 +75,24 @@ Outer37:
   ls_gp(sb t0, outer_chr_and)
 outer37_banks:
   db 7, 0,  7, 0,  7, 0,  7, 8,  0xf, 0x10,  0xf, 0x10,  0xf, 0x10,  7, 0x18
+  db 0xf, 0                 // the first game of 47
+align(4)
 
 Outer47:
   andi t0, cpu_t0, 1
-  sll t1, t0, 4
-  ls_gp(sb t1, outer_prg_or)
-  sll t1, t0, 7
-  ls_gp(sh t1, outer_chr_or)
-  lli t0, 0xf
-  ls_gp(sb t0, outer_prg_and)
-  lli t0, 0x7f
+  beqz t0, OuterTable
+  lli t0, 8
+  j OuterTable
+  lli t0, 4
+
+// $5000: the upper bit for PRG
+Outer224:
+  andi t0, cpu_t0, 0b100
+  sll t0, 6 - 2
+  ls_gp(sb t0, outer_prg_or)
+  lli t0, 0x3f
   j UpdateOuter
-  ls_gp(sb t0, outer_chr_and)
+  ls_gp(sb t0, outer_prg_and)
 
 // Four registers one after the other at the same place. The last one can lock them.
 Outer45:

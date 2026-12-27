@@ -70,6 +70,12 @@ if {MMC3_VARIANT} == MMC3_OUTER {
   addi t1, r0, (0x41 - 0x60) * 4   // from $4100 on
   lli t2, 0x3f
 +
+  addi t0, 189 - 224
+  bnez t0,+
+  nop
+  addi t1, r0, (0x50 - 0x60) * 4   // $5000 to $5FFF
+  lli t2, 0x10
++
 -
   sw t3, cpu_write_map + 0x60 * 4 (t1)
   addi t2, -1
@@ -643,12 +649,14 @@ if {MMC3_VARIANT} == MMC3_OUTER {
 include "lib/mmc3_outer.asm"
 }
 
+if {defined LOG_MMC3} {
 mmc3_msg:
   db "MMC3 write ",0
 mmc3_prg_msg:
   db "MMC3 PRG ",0
 mmc3_arrow_msg:
   db " -> ",0
+}
 }
 
 align(4)
