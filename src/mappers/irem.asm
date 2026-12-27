@@ -43,6 +43,7 @@ WritePRG0:
   ls_gp(lbu t0, swap_mode)
   beqz t0, SetPRG8
   lli a0, 1
+  lli a0, 3
 WritePRG:
   j SetPRG8
   nop
