@@ -15,6 +15,7 @@ What it adds to Neon64 2.0:
 Not there yet:
 
 - The FM sound of the VRC7, the split screen of the MMC5, and the second memory chip of one Datach game.
+- Famicom Jump II stops with an error.
 - Colors and the fine horizontal scroll change between lines, not inside one.
 - The flash of GTROM and UNROM 512 cartridges can't be written, so these games don't keep their saves.
 
