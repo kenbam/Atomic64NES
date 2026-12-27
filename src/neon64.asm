@@ -321,6 +321,8 @@ begin_overlay(mmc5)
 include "extra_sound/mmc5.asm"
 begin_overlay(sunsoft5b)
 include "extra_sound/sunsoft5b.asm"
+begin_overlay(vrc7)
+include "extra_sound/vrc7.asm"
 end_overlay()
 pullvar base
 

@@ -32,6 +32,18 @@ def s5b(v,r): return quiet+[x for k,d in r+[(8,v)] for x in ((0xc000,k),(0xe000,
 t=[(0,0x7f),(1,0),(7,0x3e)]
 for v in (15,12,8): sets['5b'][1][f'vol{v}']=s5b(v,t)
 sets['5b'][1]['noise']=s5b(12,[(6,8),(7,0x37)]); sets['5b'][1]['env']=s5b(16,[(7,0x3f),(11,0),(12,1),(13,14)])
+# Instrument, volume (0 is loud), instrument 0 from the first 8 values, octave, extra bits like sustain
+def vrc7(inst,vol=0,own=(),fnum=290,octave=4):
+    w=quiet+[(0xe000,0)]
+    for r,v in list(enumerate(own))+[(0x10,fnum&255),(0x30,inst<<4|vol),(0x20,0x10|octave<<1|fnum>>8)]: w+=[(0x9010,r),(0x9030,v)]
+    return w
+sets['vrc7']=(85,{'apu':apu})
+for i in range(1,16): sets['vrc7'][1][f'inst{i:02}']=vrc7(i)
+sine=(0x20,0x20,0x3f,0,0,0xf0,0,0)          # the carrier alone
+sets['vrc7'][1]['sine']=vrc7(0,0,sine); sets['vrc7'][1]['sine-vol4']=vrc7(0,4,sine)
+sets['vrc7'][1]['half']=vrc7(0,0,(0x20,0x20,0x3f,0x10,0,0xf0,0,0))
+sets['vrc7'][1]['feedback']=vrc7(0,0,(0x20,0x20,0x10,7,0xf0,0xf0,0,0))
+for k in range(4): sets['vrc7'][1][f'ksl{k}']=vrc7(0,0,(0x20,0x20,0x3f,k<<6,0,0xf0,0,0),145,5)
 for c,(m,d) in sets.items():
     for n,w in d.items():
         rom(f'{c}-{n}',m,w)

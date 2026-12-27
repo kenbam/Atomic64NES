@@ -13,6 +13,12 @@ Pull requests that upstream had already merged: mapper 11 by sp1187, mapper 34 b
 | Laggamer2005, `patch-1` | A change in the checksum tool | No, not needed |
 | Killertamagotchi, `phosphoros-igr` | Return to another menu | No |
 
+## Other sources
+
+| Project | Author | License | Version | Used for |
+| --- | --- | --- | --- | --- |
+| [emu2413](https://github.com/digital-sound-antiques/emu2413) | Mitsutaka Okazaki | MIT, in `docs/licenses/emu2413.txt` | 1.7.1, `cfcf0386c8bc1eba283cd032c5e27e75ee10d94d` | How the FM sound of the VRC7 works, and its instruments, which Nuke.YKT read out of the chip. The code here is new |
+
 ## Tools for the build only
 
 Neither ends up in the ROM.
