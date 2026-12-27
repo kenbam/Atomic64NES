@@ -111,6 +111,9 @@ static void take(int n,const char*t,int how,u32 rounds){
     if(late)break;
     done++;
   }
+  // It stops by itself when no entry comes. A halt from outside can fall between a branch and its delay slot, and
+  // then the next start may still take that branch.
+  if(!late)WAIT(!(SP(4)&1));
   halt();
   came+=DMEM(12);
   result(done,DMEM(8),DMEM(10),DMEM(11),late);
@@ -226,8 +229,11 @@ void main(void){
   u32 sp=REG(0xa4040010),dp=REG(0xa410000c),mi=REG(0xa4300004);
   dec(size());s("MB SP ");hex(sp,4);s(" DP ");hex(dp,3);s(" MI ");hex(mi,2);s("\nCLOCKS PER PICTURE ");dec(picture());
   s("\n             TRY  BAD  WAIT\n");
-  // the RSP programs
   SP(4)=0xaaaaae;halt();WAIT(SP(6));
+  // The boot code or the menu may have been halted there as well. A start with nothing but break ends such a branch.
+  for(int i=0;i<0x400;i++)IMEM(i)=0xd;
+  SP_PC=0;SP(4)=1|4|8|0x80;ms(1);halt();
+  // the RSP programs
   for(int i=0;i<0x400;i++)IMEM(i)=_rsp[i];
   dma( 1,"DMA BUSY",0,32,0,100000);
   dma( 2," CPU RAM",0,32,1,100000);
