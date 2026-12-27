@@ -55,9 +55,11 @@ static void line(int n,const char*t){cx=0;put('0'+n/10);put('0'+n%10);put(' ');s
 // At most 4 characters
 static void num(u32 v){if(v<10000)dec(v);else if(v<1000000){dec(v/1000);put('K');}else{v/=1000000;dec(v>999?999:v);put('M');}}
 // Tries, errors, longest wait after an error, verdict. NEVER: the right data did not come at all
+// info: the check compares a way of waiting that is known to be too early on the original N64
+static int info;
 static void result(u32 tries,u32 bad,u32 wait,u32 never,int late){
   cx=13;num(tries);cx=18;num(bad);cx=23;
-  if(late)s("time limit");else{num(wait);cx=28;s(never?"NEVER":bad?"BAD":tries?"ok":"NONE");}
+  if(late)s("time limit");else{num(wait);cx=28;s(never?"NEVER":bad?info?"info":"BAD":tries?"ok":"NONE");}
   put('\n');
 }
 static u32 ready[4],came,queued;
@@ -68,10 +70,10 @@ static void table(u32 size){
 }
 static void dma(int n,const char*t,int method,u32 size,int load,u32 rounds){
   line(n,t);table(size);params();
-  DMEM(0)=rounds;DMEM(1)=TABLE&0xffffff;DMEM(2)=method;DMEM(3)=size;DMEM(4)=FAULT==1&&method==0;DMEM(5)=0;
+  DMEM(0)=rounds;DMEM(1)=TABLE&0xffffff;DMEM(2)=method;DMEM(3)=size;DMEM(4)=(FAULT==1&&method==0)||(FAULT==8&&method==2);DMEM(5)=0;
   int late=run(PC(rsp_dma),load,9000);
   if(n<=4)ready[n-1]=DMEM(9);
-  result(DMEM(13),DMEM(8),DMEM(10),DMEM(11),late);
+  info=method==2;result(DMEM(13),DMEM(8),DMEM(10),DMEM(11),late);info=0;
 }
 static void queue(int n){
   line(n,"DMA QUEUE");table(32);params();
