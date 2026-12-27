@@ -7,9 +7,10 @@
 align(4)
 scope FineScroll: {
 // Out of reach of gp, because the room there is short
-constant tiles(0x8007'f240)       // patterns of the line, 34 times 16 bits
-constant starts(0x8007'f290)      // first pixel of each part and the end of the line, 16 bits
-constant amounts(0x8007'f2b0)     // fine scroll of each part
+constant tiles(0x8007'f240)       // patterns of the line, 33 times 16 bits
+constant moved(0x8007'f2a0)       // the same after the moves
+constant starts(0x8007'f300)      // first pixel of each part and the end of the line, 16 bits
+constant amounts(0x8007'f320)     // fine scroll of each part
 constant max_changes(8)
 constant write_delay(9)           // pixels, measured against MesenCE
 
@@ -83,7 +84,6 @@ Apply:
   addi t4, -1
   sb t9, chosen_fine_x_scroll (r0)
 
-// A cached copy, because the other one changes
   ls_gp(lw a0, bg_pat_pos)
   la a1, tiles
   addi a0, -8 * 8
@@ -92,101 +92,129 @@ Apply:
   ld t1, 0 (a0)
   addi a0, 8
   sd t1, 0 (a1)
+  sd t1, moved - tiles (a1)
   addi t0, -1
   bnez t0,-
   addi a1, 8
-  sh ppu_t0, 0 (a1)
-  sh r0, 2 (a1)
-  addi a0, -8 * 8
+  dsll32 t1, ppu_t0, 48 - 32
+  sd t1, 0 (a1)
+  sd t1, moved - tiles (a1)
+  sd r0, 8 (a1)
 
 next_part:
-  la t0, amounts
-  addu t0, a2
-  lbu t0, 0 (t0)
-  la t1, starts
+  la s8, starts
+  addu t0, s8, a2
+  lbu t0, amounts - starts (t0)
   sub t8, t0, t9          // move to the left by this
   beqz t8, part_done
   sll t2, a2, 1
-  addu t1, t2
+  addu t1, s8, t2
   lhu a3, 0 (t1)
   lhu v1, 2 (t1)
-  addu a3, t9             // first and last pixel, counted from the first tile
+  addu a3, t9             // first pixel and end, counted from the first tile
   addu v1, t9
+
+// Four tiles at a time
+  srl t4, a3, 5
+  sll t0, t4, 3
   la a1, tiles
+  addu a1, t0
+  addiu a0, a1, moved - tiles
+  addi t1, v1, -1
+  srl t1, 5
+  subu t4, t1, t4         // 8 bytes to change after the first ones
   bgtz t8,+
-  srl t4, a3, 3
+  andi a3, 0x1f
 // To the right: the same as to the left from the tile before
   addi t8, 8
   addi a1, -2
 +
-// Each pixel row has one byte for each of its two bits
+  sll t1, 5
+  subu v1, t1             // 1 to 32
+
+// The pixels from a3 on, and those before v1
+macro pixels_from(evaluate pixel, evaluate mask) {
+  srl t0, {pixel}, 3
+  sll t0, 4
+  daddi t2, r0, -1
+  dsrl t2, 16
+  dsrlv t2, t0            // the tiles after it
+  andi t1, {pixel}, 0b111
+  lli t3, 0xff
+  srlv t3, t1
+  sll t1, t3, 8
+  or t3, t1
+  dsll32 t3, t3, 48 - 32
+  dsrlv t3, t0
+  or {mask}, t2, t3
+}
+  pixels_from(a3, a3)
+  addi t0, v1, -32
+  beqz t0,+
+  daddi t2, r0, -1
+  pixels_from(v1, t2)
+  nor t2, r0
++
+  move v1, t2
+
+// The bits that come from the next tile
   lli t0, 8
   subu t0, t8
   lli s8, 0xff
   srlv s8, t0
-  sll t0, s8, 8
-  or s8, t0               // the bits that come from the next tile
+  sll t1, s8, 8
+  or s8, t1
+  sll t1, s8, 16
+  or s8, t1
+  dsll32 t1, s8, 0
+  dsll32 s8, s8, 0
+  dsrl32 s8, s8, 0
+  or s8, t1
 
-next_tile:
-  sll t0, t4, 1
-  addu t1, a1, t0
-  lhu t2, 0 (t1)
-  lhu t3, 2 (t1)
-  sllv t2, t8
-  lli t1, 8
-  subu t1, t8
-  srlv t3, t1
+next_tiles:
+  ldl t2, 0 (a1)
+  ldr t2, 7 (a1)
+  ldl t3, 2 (a1)
+  ldr t3, 9 (a1)
+  lli t0, 8
+  subu t0, t8
+  dsllv t2, t8
+  dsrlv t3, t0
   and t3, s8
   nor t1, s8, r0
   and t2, t1
   or t2, t3
-  andi t2, 0xffff         // the moved tile
-
-// Only the pixels of this part
-  lli t1, 0xff
-  sll t0, t4, 3
-  subu t0, a3, t0
-  bgtzl t0,+
-  srlv t1, t0
+  bnez t4,+
+  ld t1, 0 (a0)
+  and a3, v1
 +
-  sll t0, t4, 3
-  addi t0, 8
-  subu t0, v1
-  blez t0,+
-  lli t3, 0xff
-  sllv t3, t0
-  and t1, t3
-+
-  sll t0, t1, 8
-  or t1, t0
-  and t2, t1
-  nor t1, r0
-
-  addi t0, t4, -32
-  beqz t0, last_tile
-  sll t0, t4, 1
-  addu t0, a0
-  lhu t3, 0 (t0)
-  and t3, t1
-  or t3, t2
-  sh t3, 0 (t0)
-  addi t4, 1
-  sll t0, t4, 3
-  slt t0, v1
-  bnez t0, next_tile
-  nop
-  j part_done
-  nop
-last_tile:
-  and t3, ppu_t0, t1
-  andi t3, 0xffff
-  or t3, t2
-  dsrl ppu_t0, 16
-  dsll ppu_t0, 16
-  or ppu_t0, t3
+  xor t2, t1
+  and t2, a3
+  xor t1, t2
+  sd t1, 0 (a0)
+  daddi a3, r0, -1
+  addi a1, 8
+  addi a0, 8
+  bnez t4, next_tiles
+  addi t4, -1
 part_done:
   bnez a2, next_part
   addi a2, -1
+
+  ls_gp(lw a0, bg_pat_pos)
+  la a1, moved
+  addi a0, -8 * 8
+  lli t0, 8
+-
+  ld t1, 0 (a1)
+  addi a1, 8
+  sd t1, 0 (a0)
+  addi t0, -1
+  bnez t0,-
+  addi a0, 8
+  lhu t1, 0 (a1)
+  dsrl ppu_t0, 16
+  dsll ppu_t0, 16
   jr ra
-  nop
+  or ppu_t0, t1
 }
