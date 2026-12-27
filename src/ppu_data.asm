@@ -16,6 +16,7 @@ ppu_bg32_pat_lines:;  dd 0,0
 ppu_bg32_atr_lines:;  dd 0
 ppu_bg_x_lines:; dd 0
 ppu_sp_pri:;  dd 0
+ppu_mask_lines:; dd 0
 ppu_sp0_cycle:; dd 0      // sprite 0 may hit from this time on, -1 for never
 ppu_vblank_cycle:; dd 0   // start of the current or next vertical blank
 data_read_time:; dd 0     // last read of $2007

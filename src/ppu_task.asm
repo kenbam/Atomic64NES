@@ -594,6 +594,11 @@ bg_render_enabled:
   sw t0, ppu_catchup_cb (r0)
   sb t2, chosen_fine_x_scroll (r0)
   dadd t1, cycle_balance
+// The clip at the left edge counts per line
+  lbu t0, cur_scanline (r0)
+  lbu t2, ppu_mask (r0)
+  andi t0, 0b111
+  sb t2, ppu_mask_lines (t0)
   ls_gp(sd t1, ppu_catchup_current_cycle)
 
 // Look for a hit if sprite 0 is on this line and has not hit yet
@@ -1056,10 +1061,10 @@ if {defined PPU_MMC4} {
   ld t2, ppu_bg_x_lines (r0)
   ld t3, ppu_sp_pri (r0)
   sd t1, src_bg32_atr - src_bg32_pat (t0)
-  lbu t1, ppu_mask (r0)
+  ld t1, ppu_mask_lines (r0)
   sd t2, src_bg_x - src_bg32_pat (t0)
   sd t3, src_sp_pri - src_bg32_pat (t0)
-  sb t1, src_mask - src_bg32_pat (t0)
+  sd t1, src_mask - src_bg32_pat (t0)
 
 // Setup positions for the next buffer
   jal PPU.SetConvertPos

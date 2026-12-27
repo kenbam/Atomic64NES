@@ -267,17 +267,18 @@ shift_tile_loop_end:
 }  // end scope FineXBG
 
 // Apply left BG mask
-  lbu t0, dmem_src + src_mask (r0)
-  andi t0, 0b10
-  bnez t0,+
-  nop
   lli t0, 0
-  lli t1, 32*4*(8-1)
+  lli t1, 0
 -
+  lbu t2, dmem_src + src_mask (t1)
+  andi t2, 0b10
+  bnez t2,+
+  addi t1, 1
   sw r0, dmem_dst (t0)
-  bne t0, t1,-
-  addi t0, 32*4
 +
+  subi t2, t1, 8
+  bnez t2,-
+  addi t0, 32*4
 
 // DMA out BG
   lli t0, dmem_dst
@@ -587,18 +588,19 @@ layer_sprite(t0, v16, v0, e8)
   addi a3, 8*2
 
 // Apply left sprite mask
-  lbu t0, dmem_src + src_mask (r0)
-  andi t0, 0b100
-  bnez t0,+
-  nop
   lli t0, 0
-  lli t1, 32*8*(8-1)
+  lli t1, 0
 -
+  lbu t2, dmem_src + src_mask (t1)
+  andi t2, 0b100
+  bnez t2,+
+  addi t1, 1
   sw r0, dmem_dst+0x80+0 (t0)
   sw r0, dmem_dst+0x80+4 (t0)
-  bne t0, t1,-
-  addi t0, 32*8
 +
+  subi t2, t1, 8
+  bnez t2,-
+  addi t0, 32*8
 
 // DMA out sprites
   lli t0, dmem_dst+0x80
