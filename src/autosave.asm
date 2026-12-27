@@ -18,11 +18,11 @@ Init:
 -
   save_hash(autosave_block)
   sll t0, a2, 3
-  la_gp(t1, autosave_seen)
+  la t1, autosave_seen
   addu t1, t0
   sd v1, 0 (t1)
   sd v1, autosave_saved - autosave_seen (t1)
-  la_gp(t1, autosave_changes)
+  la t1, autosave_changes
   addu t1, a2
   sb r0, 0 (t1)
   addi a2, 1
@@ -55,9 +55,9 @@ watch:
   addu a0, t0
   save_hash(autosave_block)
   sll t0, a2, 3
-  la_gp(a1, autosave_seen)
+  la a1, autosave_seen
   addu a1, t0
-  la_gp(a3, autosave_changes)
+  la a3, autosave_changes
   addu a3, a2
   ld t0, 0 (a1)
   ld t1, autosave_saved - autosave_seen (a1)
@@ -96,7 +96,7 @@ checked:
   ls_gp(sh t0, autosave_wait)
   ls_gp(sb r0, autosave_want)
 
-  la_gp(t0, autosave_seen)
+  la t0, autosave_seen
   lli t1, autosave_blocks
 -
   ld t2, 0 (t0)

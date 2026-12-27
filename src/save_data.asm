@@ -82,11 +82,13 @@ constant autosave_pause(300)    // frames between two saves
 
 begin_bss()
 align(8)
-autosave_seen:;  fill autosave_blocks * 8   // hash of each block in the last pass
-autosave_saved:; fill autosave_blocks * 8   // and in the save
-autosave_changes:; fill autosave_blocks     // passes in which it changed without a rest
 autosave_wait:;  dh 0
 autosave_next:;  db 0
 autosave_want:;  db 0
 align(4)
 end_bss()
+
+// Out of reach of gp, because the room there is short
+constant autosave_seen(0x8007'f000)                                // hash of each block in the last pass
+constant autosave_saved(autosave_seen + autosave_blocks * 8)       // and in the save
+constant autosave_changes(autosave_saved + autosave_blocks * 8)    // passes in which it changed without a rest

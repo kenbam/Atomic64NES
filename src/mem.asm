@@ -27,7 +27,7 @@ constant low_page_ram_base(low_page_end-tlb_page_size*2)
 constant low_page_base(0x2000)
 variable low_page_pc(low_page_base)
 
-constant bss_base(0x8000'e000)
+constant bss_base(0x8000'e600)
 include "lib/bss.inc"
 
 begin_bss()

@@ -1,5 +1,5 @@
 InitDebug:
-  la_gp(t0, debug_buffer)
+  la t0, debug_buffer
   jr ra
   ls_gp(sw t0, debug_buffer_cursor)
 
@@ -186,7 +186,7 @@ scope FlushDebug: {
   constant count(t4)
 
   ls_gp(lw in_len, debug_buffer_cursor)
-  la_gp(in, debug_buffer)
+  la in, debug_buffer
   // reset cursor
   ls_gp(sw in, debug_buffer_cursor)
   lui   out, ISV_BASE
@@ -207,7 +207,7 @@ loop:
 }
 
 ResetDebug:
-  la_gp(t0, debug_buffer)
+  la t0, debug_buffer
   jr ra
   ls_gp(sw t0, debug_buffer_cursor)
 
@@ -218,9 +218,14 @@ align(4)
 
   begin_bss()
 
-  align(8)
 constant debug_buffer_size(1024)
-debug_buffer:;        fill debug_buffer_size
+// Out of reach of gp, because the room there is short. A label, so that the symbol file has it.
+  pushvar base
+  pushvar origin
+  base 0x8007'f400
+debug_buffer:
+  pullvar origin
+  pullvar base
   align(4)
 debug_buffer_cursor:; fill 4
 
