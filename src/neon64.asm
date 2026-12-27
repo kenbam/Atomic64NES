@@ -325,6 +325,7 @@ begin_overlay(vrc7)
 include "extra_sound/vrc7.asm"
 end_overlay()
 pullvar base
+reserve_overlay_bss()
 
 include "mapper_overlays.asm"
 include "rom.asm"
@@ -348,11 +349,7 @@ include "first_line.asm"
 include "rdp_start.asm"
 end_overlay()
 pullvar base
-
-// The variables of this code stay, so nothing else may use their memory
-begin_bss()
-  fill OVL_BSS_SIZE
-end_bss()
+reserve_overlay_bss()
 
 LoadSaveCode:
   addi sp, 8
@@ -365,12 +362,13 @@ LoadSaveCode:
 if {defined LAB} {
 include "lab_data.asm"
 pushvar base
-base 0x8008'0000
+base 0x8008'0000 // only in lab builds
 begin_overlay_region(lab_overlay)
 begin_overlay(lab)
 include "lab.asm"
 end_overlay()
 pullvar base
+reserve_overlay_bss()
 
 StartLab:
   addi sp, 8
@@ -414,6 +412,7 @@ if pc() > bss_base {
 if bss_pc > last_backfill {
   error "underflow into bss"
 }
+include "memory_list.asm"
 
 align(8)
 

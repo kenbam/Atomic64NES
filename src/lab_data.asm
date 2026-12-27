@@ -3,7 +3,7 @@
 
 include "lib/lab_block.inc"
 
-constant lab_block_4mb(0x8038'0000)  // LAB_ADDRESS_4MB holds the stack here
+constant lab_block_4mb(0x8038'0000)  // only in lab builds. LAB_ADDRESS_4MB holds the stack here
 constant lab_block_size(0x4'0000)
 constant lab_memories(LAB_HEADER_SIZE)
 constant lab_inputs(0x400)

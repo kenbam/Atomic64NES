@@ -39,6 +39,7 @@ macro begin_overlay(label) {
   base OVL_CODE_START
 
   global define OVL_BEGUN(1)
+  global define MEMORY_USE({OVL_REGION_LABEL}/{label})
 }
 
 macro end_overlay() {
@@ -47,6 +48,8 @@ macro end_overlay() {
   }
 
   align_file(ICACHE_LINE)
+  memory(code, {MEMORY_USE}, OVL_CODE_START, origin())
+  global define MEMORY_USE(alone)
 
   if origin() > OVL_CODE_SIZE {
     global variable OVL_CODE_SIZE(origin())
@@ -68,6 +71,15 @@ macro end_overlay() {
   global define OVL_BEGUN(0)
 }
 
+// The variables of a region stay, so nothing after it may use their memory
+macro reserve_overlay_bss() {
+  global define MEMORY_USE({OVL_REGION_LABEL}/all)
+begin_bss()
+  fill OVL_BSS_SIZE
+end_bss()
+  global define MEMORY_USE(alone)
+}
+
 macro end_overlay_region() {
   if {OVL_BEGUN} == 1 {
     end_overlay()
@@ -77,12 +89,11 @@ macro end_overlay_region() {
     print "code @",pc()," size=",OVL_CODE_SIZE,", bss @",bss_pc," size=",OVL_BSS_SIZE,"\n"
   }
 
+  memory(room, {OVL_REGION_LABEL}/all, pc(), OVL_CODE_SIZE)
 {OVL_REGION_LABEL}:
   fill OVL_CODE_SIZE, 0
 
-begin_bss()
-  fill OVL_BSS_SIZE
-end_bss()
+  reserve_overlay_bss()
 
   global evaluate OVL_REGION_COUNT({OVL_REGION_COUNT}+1)
 }
