@@ -341,6 +341,7 @@ include "register_dma.asm"
 include "fine_scroll.asm"
 include "small_rom.asm"
 include "flash_save.asm"
+include "data_access.asm"
 end_overlay()
 pullvar base
 

@@ -378,7 +378,7 @@ if {defined LOG_PPU_DATA} {
 
 done_write_data:
   sb cpu_t0, 0 (t3)
-  j AddressChanged
+  j DataAccessed
   move t1, t0
 
 WriteOAM:
@@ -510,10 +510,11 @@ palette_read_color:
   addi t1, ppu_vaddr, -1
   lbu t0, ppu_ctrl (r0)
   andi t0, 0b0100
-  beqz t0, AddressChanged
-  nop
-  j AddressChanged
+  bnezl t0,+
   addi t1, -31
++
+  j DataAccessed
+  nop
 
 ReadOAM:
 // Out: cpu_t1
