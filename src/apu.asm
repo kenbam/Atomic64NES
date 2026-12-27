@@ -51,6 +51,7 @@ apu_dmc_sim_level:; db 0
 
 align(8)
 apu_alist_cycle:; dd 0
+apu_alist_seq:; dh 0
 
 align(4)
 end_bss()
@@ -1122,6 +1123,12 @@ while {rep_i} < alist_entry_size / DCACHE_LINE {
   cache data_create_dirty_exclusive, {rep_i} * DCACHE_LINE (t1)
 evaluate rep_i({rep_i}+1)
 }
+// Its number, for the check on the RSP
+  ls_gp(lhu t2, apu_alist_seq)
+  addi t2, 1
+  ls_gp(sh t2, apu_alist_seq)
+  sll t2, 16
+  or t0, t2
   sw t0, alist_SampleDelta (t1)
 
 // Pulse 1

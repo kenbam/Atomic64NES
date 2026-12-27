@@ -11,6 +11,7 @@ end_bss()
 scope RSP {
 
 Init:
+  ls_gp(sh r0, apu_alist_seq)
 // Halt anything that was running
   lui t0, SP_BASE
   lli t1, SET_HLT

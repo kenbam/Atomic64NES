@@ -71,8 +71,27 @@ check_alist:
 +
 
 // DMA in the new alist entry
-  add sp_t5, sp_t6
-  mtc0 sp_t5, C0_DRAM_ADDR
+constant guard_tries(2000)
+  add sp_t6, sp_t5
+  lli v1, 0
+guard_dma:
+if {defined GUARD_FAULT} {
+// A test build gets each 256th entry from the wrong place. 1: once, 2: once and the right one comes
+// by itself, 3: always
+  lw t1, dmem_alist_seq (r0)
+  move t0, sp_t6
+  andi t1, 0xff
+if {GUARD_FAULT} != 3 {
+  or t1, v1
+}
+  bnez t1,+
+  nop
+  addi t0, 256
++
+  mtc0 t0, C0_DRAM_ADDR
+} else {
+  mtc0 sp_t6, C0_DRAM_ADDR
+}
   lli sp_t5, dmem_alist_entry
   mtc0 sp_t5, C0_MEM_ADDR
   lli sp_t5, alist_entry_size-1
@@ -83,6 +102,72 @@ check_alist:
   bnez t2,-
   nop
 
+// The upper half of the first word is the number of the entry. If it is not the next one, the entry
+// has not arrived. Look again after a moment, then get it again, and give up after some tries.
+guard_look:
+  lw t1, dmem_alist_entry + alist_SampleDelta (r0)
+  lw t2, dmem_alist_seq (r0)
+  srl t0, t1, 16
+  addi t2, 1
+  andi t2, 0xffff
+  beq t0, t2, guard_right
+  andi t0, t1, 0xffff
+
+  bnez v1,+
+  addi v1, 1
+  lw t0, dmem_guard_word (r0)
+  bnez t0,+
+  nop
+  sw t1, dmem_guard_word (r0)
++
+  addi t0, v1, -guard_tries
+  bgez t0, guard_gone
+  andi t1, v1, 1
+  lli t0, 40
+-
+  bnez t0,-
+  addi t0, -1
+if {defined GUARD_FAULT_WAIT} {
+  bnez t1, guard_dma
+} else {
+  bnez t1, guard_look
+}
+  nop
+  j guard_dma
+  nop
+
+guard_gone:
+  lw t1, dmem_guard_lost (r0)
+  addi t1, 1
+  sw t1, dmem_guard_lost (r0)
+  j guard_done
+  lli t0, 0
+
+guard_right:
+  bnez t0,+
+  lw t1, dmem_guard_zero (r0)
+  addi t1, 1
+  sw t1, dmem_guard_zero (r0)
++
+  beqz v1, guard_done
+  andi t1, v1, 1
+// An odd number of tries: the first DMA was right in the end. Even: another DMA was needed.
+  xori t1, 1
+  sll t1, 2
+  lli sp_t5, dmem_guard_late
+  add sp_t5, t1
+  lw t1, 0 (sp_t5)
+  addi t1, 1
+  sw t1, 0 (sp_t5)
+guard_done:
+  lw t1, dmem_guard_most (r0)
+  sub t1, v1
+  bgez t1,+
+  sw t2, dmem_alist_seq (r0)
+  sw v1, dmem_guard_most (r0)
++
+  sw t0, dmem_alist_entry + alist_SampleDelta (r0)
+
 // Release alist entry
   lli t2, num_alists-1
   bne t3, t2,+
@@ -91,6 +176,9 @@ check_alist:
 +
   sw t3, dmem_alist_read (r0)
   lw t1, dmem_alist_entry + alist_SampleDelta (r0)
+// Nothing to render from this one
+  beqz t1, check_alist
+  nop
   sub t2, t1, a0
 
 alist_ready:

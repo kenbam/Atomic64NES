@@ -35,6 +35,50 @@ CommonInit:
 
   mtc0 r0, Status
 
+if {defined TEST_AT} {
+// The test program runs first. It comes back here with this mark.
+  lui t0, 0xa000
+  lw t1, 0x35c (t0)
+  sw r0, 0x35c (t0)
+  la t2, 0x4e45'5354
+  beq t1, t2, tests_done
+  nop
+  lui t0, PI_BASE
+-
+  lw t1, PI_STATUS (t0)
+  andi t1, 3
+  bnez t1,-
+  nop
+  la t1, 0x30'0000
+  sw t1, PI_DRAM_ADDR (t0)
+  la t1, 0x1000'0000 + {TEST_AT}
+  sw t1, PI_CART_ADDR (t0)
+  lli t1, 0xffff
+  sw t1, PI_WR_LEN (t0)
+-
+  lw t1, PI_STATUS (t0)
+  andi t1, 3
+  bnez t1,-
+  nop
+  la t0, 0x8000'0000
+  lli t1, 0x4000
+-
+  cache 0, 0 (t0)
+  addi t1, -32
+  bgtz t1,-
+  addi t0, 32
+  la t0, 0x8000'0000
+  lli t1, 0x2000
+-
+  cache 1, 0 (t0)
+  addi t1, -16
+  bgtz t1,-
+  addi t0, 16
+  la t0, 0x8030'0000
+  jr t0
+  nop
+tests_done:
+}
 // The boot code or the menu may leave anything behind. All interrupts off, RSP and sound stopped.
   lui t0, MI_BASE
   lli t1, MI_MASK_CLR_SP|MI_MASK_CLR_SI|MI_MASK_CLR_AI|MI_MASK_CLR_VI|MI_MASK_CLR_PI|MI_MASK_CLR_DP

@@ -58,7 +58,7 @@ diag_next:
   sw t4, 24 (t2)
 // Its data as it was
   la t4, 0xa400'0000 + dmem_bss
-  lli a1, 0xa0
+  lli a1, 0xc0
   addi a2, t2, 32
 -
   lw a3, 0 (t4)
@@ -117,12 +117,13 @@ diag_done:
   nop
 begin_bss()
 align(4)
-diag_saved:; fill 32+0xa0
+diag_saved:; fill 32+0xc0
 end_bss()
 macro diag_place(from, to, name) {
   dw {from}, {to}, {name}
 }
 diag_places:
+  diag_place(DiagButtons, DiagButtons + 8, diag_n0)
   diag_place(FinishFrame, FinishFrame_End, diag_n1)
   diag_place(VI.WaitForDlist, VI.QueueDlist, diag_n2)
   diag_place(VI.GetFramebuffer, VI.StopDP, diag_n3)
@@ -133,19 +134,13 @@ diag_places:
   diag_place(0, 0xffff'ffff, diag_n8)
 diag_values:
   dw diag_saved + 4, diag_saved, frames_finished, diag_saved + 12
-  dw 0xa404'0010, diag_saved + 16, diag_saved + 20, diag_saved + 24
-  dw diag_saved + 32 + dmem_conv_buf_read - dmem_bss, diag_saved + 32 + dmem_conv_buf_write - dmem_bss, diag_saved + 32 + dmem_running_task - dmem_bss, diag_saved + 32 + dmem_completion_vector - dmem_bss
-  dw diag_saved + 32 + dmem_task_ras - dmem_bss, diag_saved + 32 + dmem_alist_read - dmem_bss, diag_saved + 32 + dmem_alist_write - dmem_bss, diag_saved + 32 + dmem_alist_entry - dmem_bss
-  dw diag_saved + 32 + dmem_abuf_read - dmem_bss, diag_saved + 32 + dmem_abuf_write - dmem_bss, diag_saved + 32 + dmem_abuf_pos - dmem_bss, (alist_buffer&0x1fff'ffff)|0xa000'0000
-  dw (alist_buffer&0x1fff'ffff)|0x8000'0000, 0xa410'000c, 0xa450'000c, 0xa400'0f80 + 4
+  dw diag_saved + 20, diag_saved + 24, diag_saved + 32 + dmem_guard_late - dmem_bss, diag_saved + 32 + dmem_guard_again - dmem_bss
+  dw diag_saved + 32 + dmem_guard_lost - dmem_bss, diag_saved + 32 + dmem_guard_zero - dmem_bss, diag_saved + 32 + dmem_guard_most - dmem_bss, diag_saved + 32 + dmem_guard_word - dmem_bss
+  dw diag_saved + 32 + dmem_conv_buf_read - dmem_bss, diag_saved + 32 + dmem_conv_buf_write - dmem_bss, diag_saved + 32 + dmem_alist_read - dmem_bss, diag_saved + 32 + dmem_alist_write - dmem_bss
+  dw diag_saved + 32 + dmem_alist_entry - dmem_bss, diag_saved + 32 + dmem_abuf_pos - dmem_bss, 0xa410'000c, 0xa450'000c
   dw 0xa400'0f80 + 8, 0xa400'0f80 + 12, 0xa400'0f80 + 16, 0xa400'0f80 + 20
-  dw 0xa400'0f80 + 24, 0xa400'0f80 + 28, 0xa400'0f80 + 32, 0xa400'0f80 + 36
-  dw 0xa400'0f80 + 40, 0xa400'0f80 + 44, 0xa400'0f80 + 48, 0xa400'0f80 + 52
-  dw 0xa400'0f80 + 56, 0xa400'0f80 + 60, 0xa400'0f80 + 64, 0xa400'0f80 + 68
-  dw 0xa400'0f80 + 72, 0xa400'0f80 + 76, 0xa400'0f80 + 80, 0xa400'0f80 + 84
-  dw 0xa400'0f80 + 88, 0xa400'0f80 + 92, 0xa400'0f80 + 96, 0xa400'0f80 + 100
-  dw 0xa400'0f80 + 104, 0xa400'0f80 + 108, 0xa400'0f80 + 112, 0xa400'0f80 + 116
-  dw 0xa400'0f80 + 120, 0xa400'0f80 + 124
+  dw 0xa400'0f80 + 80, 0xa400'0f80 + 84
+diag_n0:; db "\nBUTTONS",0
 diag_n1:; db "\nWAIT 1: QUEUE A LIST",0
 diag_n2:; db "\nWAIT 2: OLD LIST DONE",0
 diag_n3:; db "\nWAIT 3: FRAMEBUFFER",0
@@ -155,8 +150,13 @@ diag_n6:; db "\nWAIT 6: AUDIO START",0
 diag_n7:; db "\nWAIT 7: SAVE CODE",0
 diag_n8:; db "\nWAIT 8: OTHER",0
 diag_text:
-  db "\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nNOW ",1," PC ",1,"\nPC2 ",1," SAME ",1
-  db "\nCONV ",1," ",1,"\nTASK ",1," ",1,"\nRAS ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nAB ",1," ",1,"\nPOS ",1
-  db "\nRAM ",1," ",1,"\nDP ",1," AI ",1
-  db "\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,1,1,"\n",1,0
+  db "\nTEST {TEST_ID}\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nPC ",1," SAME ",1
+  db "\nGUARD LATE ",1,"\n     AGAIN ",1,"\n      LOST ",1,"\n      ZERO ",1,"\n     TRIES ",1,"\n      WORD ",1
+  db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nPOS ",1
+  db "\nDP ",1," AI ",1,"\n",1,1,1,"\n",1,1,1,0
 align(4)
+
+// L, R and Z: wait here until the check for a hang shows the page
+DiagButtons:
+  j DiagButtons
+  nop
