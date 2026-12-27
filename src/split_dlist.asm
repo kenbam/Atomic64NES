@@ -56,13 +56,12 @@ macro put_low(command, evaluate reg) {
 }
 
   addi sp, 8
-  sw ra, -8 (sp)
-
   la a3, split_dlist0
   la t1, RenderDlist0
   la t2, conv_dst_bg_buffer0 & 0x7f'ffff
-  beqz a0,+
   la t3, conv_dst_sp_buffer0 & 0x7f'ffff
+  beqz a0,+
+  sw ra, -8 (sp)
   la a3, split_dlist1
   la t1, RenderDlist1
   la t2, conv_dst_bg_buffer1 & 0x7f'ffff
