@@ -4,6 +4,8 @@
 LIST has one test per line: file, region (ntsc or pal), frames, way to read the result.
 Ways: auto (status byte at $6000, or words on the screen), look (only a picture and its hash),
 reset (auto, and the reset button is pressed twice).
+A fifth field is the hash of the right picture, for tests without a result of their own. They get "same" or "other".
+A picture goes in after emulab found the same one in a reference emulator, frame by frame.
 Writes OUT_DIR/matrix.txt, one line per test, and a folder per test with log and picture.
 """
 import argparse, concurrent.futures, hashlib, os, re, shutil, signal, subprocess, time
@@ -59,7 +61,7 @@ def wait_for_room():
     if shutil.disk_usage(a.out).free < float(os.environ.get('MIN_FREE_GB', '4')) * 1e9: raise SystemExit('disk is nearly full')
 
 def run(test):
-    name, region, frames, way = test
+    name, region, frames, way, right = test
     wait_for_room()
     out = os.path.join(a.out, name.replace('/', '_').replace(' ', '_').rsplit('.', 1)[0])
     shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
@@ -108,6 +110,7 @@ def run(test):
         result = 'FAIL' if bad else 'pass' if good else 'LOOK'
         note = text[-100:]
     else: result, note = 'LOOK', text[-60:]
+    if right and result == 'LOOK': result = 'same' if picture == right else 'other'
     for f in (rom, out + '/menu.n64', out + '/audio.wav', out + '/profile.bin'):
         if os.path.exists(f): os.remove(f)
     line = f'{name}\t{region}\t{result}\t{picture}\t{note}'
@@ -117,7 +120,7 @@ def run(test):
 tests = []
 for line in open(a.list):
     f = line.rstrip('\n').split('\t')
-    if len(f) == 4 and not line.startswith('#') and re.search(a.k, f[0]): tests.append(f)
+    if len(f) in (4, 5) and not line.startswith('#') and re.search(a.k, f[0]): tests.append((f + [''])[:5])
 part, parts = map(int, a.part.split('/'))
 tests = tests[part - 1::parts]
 os.makedirs(a.out, exist_ok=True)

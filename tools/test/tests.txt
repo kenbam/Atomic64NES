@@ -1,8 +1,8 @@
-# file, region, frames, way to read the result: see matrix.py
-240pee/240pee-bnrom.nes	ntsc	200	look
-240pee/240pee.nes	ntsc	200	look
-MMC1_A12/mmc1_a12.nes	ntsc	200	look
-PaddleTest3/PaddleTest.nes	ntsc	200	look
+# file, region, frames, way to read the result, right picture: see matrix.py
+240pee/240pee-bnrom.nes	ntsc	200	look	6d7e13bc1efc
+240pee/240pee.nes	ntsc	200	look	6d7e13bc1efc
+MMC1_A12/mmc1_a12.nes	ntsc	200	look	4b3093336f96
+PaddleTest3/PaddleTest.nes	ntsc	200	look	155f4ed95aa6
 apu_mixer/dmc.nes	ntsc	780	look
 apu_mixer/noise.nes	ntsc	1260	look
 apu_mixer/square.nes	ntsc	1080	look
@@ -62,10 +62,10 @@ cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes	ntsc	420	auto
 cpu_reset/ram_after_reset.nes	ntsc	600	reset
 cpu_reset/registers.nes	ntsc	600	reset
 cpu_timing_test6/cpu_timing_test.nes	ntsc	1020	auto
-dmc_dma_during_read4/dma_2007_read.nes	ntsc	60	auto
+dmc_dma_during_read4/dma_2007_read.nes	ntsc	60	auto	5ada60368843
 dmc_dma_during_read4/dma_2007_write.nes	ntsc	60	auto
 dmc_dma_during_read4/dma_4016_read.nes	ntsc	60	auto
-dmc_dma_during_read4/double_2007_read.nes	ntsc	60	auto
+dmc_dma_during_read4/double_2007_read.nes	ntsc	60	auto	f0b7d76fc98b
 dmc_dma_during_read4/read_write_2007.nes	ntsc	60	auto
 dmc_tests/buffer_retained.nes	ntsc	60	auto
 dmc_tests/latency.nes	ntsc	60	auto
@@ -140,8 +140,8 @@ mmc3_test_2/rom_singles/5-MMC3.nes	ntsc	200	auto
 mmc3_test_2/rom_singles/6-MMC3_alt.nes	ntsc	200	auto
 mmc5test/mmc5test.nes	ntsc	200	look
 mmc5test_v2/mmc5test.nes	ntsc	200	look
-nes15-1.0.0/nes15-NTSC.nes	ntsc	200	look
-nes15-1.0.0/nes15-PAL.nes	pal	200	look
+nes15-1.0.0/nes15-NTSC.nes	ntsc	200	look	ba355034591d
+nes15-1.0.0/nes15-PAL.nes	pal	200	look	ba355034591d
 nes_instr_test/rom_singles/01-implied.nes	ntsc	500	auto
 nes_instr_test/rom_singles/02-immediate.nes	ntsc	500	auto
 nes_instr_test/rom_singles/03-zero_page.nes	ntsc	500	auto
@@ -155,7 +155,7 @@ nes_instr_test/rom_singles/10-stack.nes	ntsc	500	auto
 nes_instr_test/rom_singles/11-special.nes	ntsc	500	auto
 nmi_sync/demo_ntsc.nes	ntsc	120	look
 nmi_sync/demo_pal.nes	pal	60	look
-nrom368/fail368.nes	ntsc	200	auto
+nrom368/fail368.nes	ntsc	200	auto	b8b2a323807e
 nrom368/test1.nes	ntsc	200	auto
 ny2011/ny2011.nes	ntsc	200	look
 oam_read/oam_read.nes	ntsc	60	auto
@@ -185,7 +185,7 @@ ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes	ntsc	120	auto
 ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes	ntsc	180	auto
 read_joy3/count_errors.nes	ntsc	60	auto
 read_joy3/count_errors_fast.nes	ntsc	60	auto
-read_joy3/test_buttons.nes	ntsc	300	look
+read_joy3/test_buttons.nes	ntsc	300	look	a222200ff3dd
 read_joy3/thorough_test.nes	ntsc	4000	auto
 scanline/scanline.nes	ntsc	60	look
 scanline-a1/scanline.nes	ntsc	200	look
@@ -214,8 +214,8 @@ stars_se/StarsSE.NES	ntsc	200	look
 stomper/smwstomp.nes	ntsc	60	look
 stress/NEStress.NES	ntsc	200	look
 tutor/tutor.nes	ntsc	200	look
-tvpassfail/tv.nes	ntsc	200	look
-vaus-test/vaus-test.nes	ntsc	200	look
+tvpassfail/tv.nes	ntsc	200	look	654f1be4718e
+vaus-test/vaus-test.nes	ntsc	200	look	188d0c540ee3
 vbl_nmi_timing/1.frame_basics.nes	ntsc	240	auto
 vbl_nmi_timing/2.vbl_timing.nes	ntsc	180	auto
 vbl_nmi_timing/3.even_odd_frames.nes	ntsc	120	auto

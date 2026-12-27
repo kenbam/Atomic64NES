@@ -12,7 +12,21 @@ SLOW = {'instr_test-v5/all_instrs.nes': 2600, 'instr_test-v5/official_only.nes':
         'ppu_read_buffer': 1500, 'instr_test-v5': 600, 'nes_instr_test': 500, 'mmc3_test_2': 200}
 # Longer than the times in the XML file
 LONGER = {'cpu_interrupts_v2/cpu_interrupts.nes': 900, 'instr_timing/instr_timing.nes': 2400, 'mmc3_test/4-scanline_timing.nes': 200, 'oam_stress/oam_stress.nes': 1900}
-print('# file, region, frames, way to read the result: see matrix.py')
+PICTURES = {
+    '240pee/240pee-bnrom.nes': '6d7e13bc1efc',
+    '240pee/240pee.nes': '6d7e13bc1efc',
+    'MMC1_A12/mmc1_a12.nes': '4b3093336f96',
+    'PaddleTest3/PaddleTest.nes': '155f4ed95aa6',
+    'dmc_dma_during_read4/dma_2007_read.nes': '5ada60368843',
+    'dmc_dma_during_read4/double_2007_read.nes': 'f0b7d76fc98b',
+    'nes15-1.0.0/nes15-NTSC.nes': 'ba355034591d',
+    'nes15-1.0.0/nes15-PAL.nes': 'ba355034591d',
+    'nrom368/fail368.nes': 'b8b2a323807e',
+    'read_joy3/test_buttons.nes': 'a222200ff3dd',
+    'tvpassfail/tv.nes': '654f1be4718e',
+    'vaus-test/vaus-test.nes': '188d0c540ee3',
+}
+print('# file, region, frames, way to read the result, right picture: see matrix.py')
 for folder, _, files in sorted(os.walk(root)):
     for f in sorted(files):
         if f.lower().endswith('.nes'):
@@ -21,4 +35,4 @@ for folder, _, files in sorted(os.walk(root)):
             n = LONGER.get(name) or frames.get(name) or next((v for k, v in SLOW.items() if name.startswith(k)), 200)
             way = 'look' if name.startswith(LOOK) else 'auto'
             if name.startswith(('apu_reset', 'cpu_reset')): n, way = 600, 'reset'
-            print(name, region, n, way, sep='\t')
+            print(*[name, region, n, way] + ([PICTURES[name]] if name in PICTURES else []), sep='\t')
