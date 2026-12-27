@@ -66,7 +66,7 @@ diag_values:
   dw 0xa430'0008, 0xa430'000c, 0xa404'0010, 0xa408'0000
   dw 0xa460'0010, 0xa450'000c, 0xa440'0010, 0xa480'0018
   dw running_dlist_idx & 0xffff'fffc, dlists, dlists + 8, dlists + 16
-  dw active_framebuffer, finished_framebuffer, dlist_sent, dlist_sent
+  dw active_framebuffer, finished_framebuffer, dlist_sent, rdp_refused
 diag_n1:; db "\nWAIT 1: QUEUE A LIST",0
 diag_n2:; db "\nWAIT 2: OLD LIST DONE",0
 diag_n3:; db "\nWAIT 3: FRAMEBUFFER",0
