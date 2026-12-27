@@ -27,6 +27,11 @@ if !{defined LAB} {
   ls_gp(lw t0, ppu_frame_count)
   addi t0, 1
   ls_gp(sw t0, ppu_frame_count)
+  subi t0, 1
+  bnez t0,+
+  nop
+  daddi cycle_balance, -power_on_pixels * ppu_div
++
 
   sb r0, are_sprites_evaled (r0)
 // pre-render scanline
