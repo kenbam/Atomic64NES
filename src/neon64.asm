@@ -67,6 +67,9 @@ if {defined LAB} {
   jal InitDebug
   nop
 
+  jal LoadSaveCode
+  nop
+
 // Load N64 header for debugging
 // TODO convert this to use pi.asm?
   lui t0, PI_BASE
@@ -132,9 +135,6 @@ if {defined LAB} {
   nop
 
   jal Joy.Init
-  nop
-
-  jal LoadSaveCode
   nop
 
   jal LoadROM
@@ -347,6 +347,7 @@ include "bg_off.asm"
 include "line_end.asm"
 include "first_line.asm"
 include "rdp_start.asm"
+include "rsp_break.asm"
 end_overlay()
 pullvar base
 reserve_overlay_bss()
