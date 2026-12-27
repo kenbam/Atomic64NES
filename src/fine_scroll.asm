@@ -14,9 +14,19 @@ constant amounts(0x8007'f320)     // fine scroll of each part
 constant max_changes(8)
 constant write_delay(9)           // pixels, measured against MesenCE
 
-// The CPU has written a new fine scroll (t1) while the line gets fetched. The part before is fetched.
+// The CPU writes the fine scroll t1. If a line gets fetched, that is done up to this time.
 // clobbers t0-t4
-Change:
+Write:
+  lw t0, ppu_catchup_cb (r0)
+  lbu t2, ppu_fine_x_scroll (r0)
+  beqz t0, write_done
+  sb t1, ppu_fine_x_scroll (r0)
+  bne t1, t2, change
+  nop
+write_done:
+  jr ra
+  nop
+change:
   ld t0, target_cycle (r0)
   ls_gp(ld t2, ppu_catchup_current_cycle)
   dadd t0, cycle_balance
@@ -48,6 +58,26 @@ Change:
   addu t2, t3
   sh t0, 0 (t2)
 change_done:
+  jr ra
+  nop
+
+// At the end of a line with new colors or a new fine scroll
+LineChanged:
+  lbu t0, fine_x_changes (r0)
+  beqz t0, colors
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal Apply
+  nop
+  lw ra, -8 (sp)
+colors:
+  addi sp, -8
+  lbu t0, palette_changed (r0)
+  beqz t0,+
+  nop
+  j Palette.CommitLine
+  nop
++
   jr ra
   nop
 

@@ -42,7 +42,6 @@ odd_frame:;   db 0
 oam_addr:;    db 0
 are_sprites_evaled:;  db 0
 chosen_fine_x_scroll:; db 0   // of the line that gets fetched
-fine_x_changes:; db 0         // inside this line, see fine_scroll.asm
 
 align(4)
 

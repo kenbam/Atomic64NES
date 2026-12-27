@@ -10,7 +10,6 @@ Init:
   sh r0, ppu_a12_mask (r0)
   sh r0, ppu_scroll (r0)
   sb r0, ppu_fine_x_scroll (r0)
-  sb r0, fine_x_changes (r0)
   sb r0, ppu_scroll_latch (r0)
   sb r0, ppu_read_buffer (r0)
   sb r0, ppu_ctrl (r0)
@@ -227,18 +226,8 @@ WriteScroll:
   or t0, t1
   sh t0, ppu_scroll (r0)
 
+  j FineScroll.Write
   andi t1, cpu_t0, 0b111
-  lw t0, ppu_catchup_cb (r0)
-  lbu t2, ppu_fine_x_scroll (r0)
-  beqz t0, scroll_done
-  sb t1, ppu_fine_x_scroll (r0)
-  beq t1, t2, scroll_done
-  nop
-  j FineScroll.Change
-  nop
-scroll_done:
-  jr ra
-  nop
 
 +
 // Second write, Y

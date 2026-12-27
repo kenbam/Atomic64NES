@@ -8,7 +8,9 @@
 begin_low_page()
 align(4)
 palette_count:;   fill palette_buffers  // records of each frame
+line_changes:             // these two together
 palette_changed:; db 0
+fine_x_changes:;  db 0  // number inside this line, see fine_scroll.asm
 palette_buffer:;  db 0  // where the PPU records now, 0 to 3
 align(4)
 end_low_page()
@@ -138,8 +140,8 @@ ModeChanged:
 // Before the first line
 StartFrame:
   lbu t0, palette_buffer (r0)
-  lli t1, 1
-  sb t1, palette_changed (r0)
+  lli t1, 0x100
+  sh t1, line_changes (r0) // new colors, no new fine scroll
   addi t0, 1
   andi t0, palette_buffers - 1
   sb t0, palette_buffer (r0)

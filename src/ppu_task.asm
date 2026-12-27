@@ -705,6 +705,9 @@ if {defined PPU_MMC4} {
   addi {tiles_left}, -1
 }
 
+// The loop below is faster at this place in the instruction cache
+fill 12
+
 // We enter here from anywhere that changes state during a line,
 // before the change is made.
 FetchBG:
@@ -1009,16 +1012,10 @@ if {defined PPU_MMC4} {
 +
 }
 
-  lbu t1, fine_x_changes (r0)
-  beqz t1,+
-  lbu t0, palette_changed (r0)
-  jal FineScroll.Apply
-  nop
-  lbu t0, palette_changed (r0)
-+
+  lhu t0, line_changes (r0)
   beqz t0,+
   nop
-  jal Palette.CommitLine
+  jal FineScroll.LineChanged
   nop
 +
 
