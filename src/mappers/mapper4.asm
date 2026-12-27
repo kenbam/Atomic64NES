@@ -174,6 +174,11 @@ if {MMC3_VARIANT} == MMC3_OUTER {
   lli t0, 0x1000
   sh t0, ppu_a12_mask (r0)
 
+if {MMC3_VARIANT} == MMC3_base {
+  jal PatchAcclaim
+  nop
+}
+
 // Load our hooked PPU
   load_overlay_from_rom(ppu_overlay, mmc3)
   la a0, 0
@@ -647,6 +652,9 @@ MMC3IRQEnable:
 
 if {MMC3_VARIANT} == MMC3_OUTER {
 include "lib/mmc3_outer.asm"
+}
+if {MMC3_VARIANT} == MMC3_base {
+include "lib/mmc3_acclaim.asm"
 }
 
 if {defined LOG_MMC3} {
