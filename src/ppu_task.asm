@@ -63,9 +63,11 @@ if {defined PPU_MMC3} {
   sb r0, cur_scanline (r0)
 
 // Rendering is enabled, prepare for line 0
-// reset scroll
-// This combines the end-of-scanline reset of X with the start-of-frame reset of Y
-  lhu ppu_vaddr, ppu_scroll (r0)
+// Reset X. Y follows at dot 304.
+  lhu t0, ppu_scroll (r0)
+  andi ppu_vaddr, 0b111'1011'1110'0000
+  andi t0, 0b000'0100'0001'1111
+  or ppu_vaddr, t0
 
 line_loop:
 // First (idle) cycle
@@ -498,6 +500,13 @@ sprite_fetch_done:
   addi t3, 8
   ls_gp(sw t3, sp_x_pos)
 
+  lbu t0, cur_scanline (r0)
+  bnez t0,+
+  nop
+  jal FirstLine.CopyY
+  nop
++
+
 // ##### Begin background
   bgezal cycle_balance, Scheduler.Yield
   nop
@@ -516,24 +525,12 @@ if {defined PPU_MMC4} {
   lli t1, 0x1000
 }
 
-// ##### The first line of an odd frame starts one pixel earlier if rendering is on.
-constant odd_skip_pixels(16)
   lbu t0, cur_scanline (r0)
-  lbu t1, odd_frame (r0)
-  bnez t0, no_odd_skip
+  bnez t0,+
   nop
-  beqz t1, no_odd_skip
+  jal FirstLine.OddSkip
   nop
-  daddi cycle_balance, odd_skip_pixels * ppu_div
-  bgezal cycle_balance, Scheduler.Yield
-  nop
-  lbu t0, ppu_mask (r0)
-  daddi cycle_balance, -odd_skip_pixels * ppu_div
-  andi t0, 0b1'1000
-  beqz t0, no_odd_skip
-  nop
-  daddi cycle_balance, -ppu_div
-no_odd_skip:
++
 
 // ##### Fetch background
 // TODO This really belongs at the start of visible pixels

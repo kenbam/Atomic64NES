@@ -344,6 +344,7 @@ include "flash_save.asm"
 include "data_access.asm"
 include "bg_off.asm"
 include "line_end.asm"
+include "first_line.asm"
 include "rdp_start.asm"
 end_overlay()
 pullvar base
