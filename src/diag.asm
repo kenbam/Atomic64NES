@@ -64,6 +64,11 @@ diag_values:
   dw diag_saved + 4, diag_saved + 8, diag_saved, frames_finished
   dw 0xa410'000c, 0xa410'0008, 0xa410'0000, 0xa410'0004
   dw 0xa430'0008, 0xa430'000c, 0xa404'0010, 0xa408'0000
+  dw 0xa408'0000, 0xa408'0000, 0xa404'0018, 0xa404'0014
+  dw 0xa400'0000 + dmem_conv_buf_read, 0xa400'0000 + dmem_conv_buf_write
+  dw 0xa400'0000 + (dmem_running_task & 0xffc), 0xa400'0000 + dmem_completion_vector
+  dw 0xa400'0000 + (dmem_task_ras & 0xffc), 0xa400'0000 + dmem_alist_read, 0xa400'0000 + dmem_alist_write
+  dw 0xa400'0000 + dmem_abuf_read, 0xa400'0000 + dmem_abuf_write, 0xa450'0004
   dw 0xa460'0010, 0xa450'000c, 0xa440'0010, 0xa480'0018
   dw running_dlist_idx & 0xffff'fffc, dlists, dlists + 8, dlists + 16
   dw active_framebuffer, finished_framebuffer, dlist_sent, rdp_refused
@@ -78,6 +83,8 @@ diag_n8:; db "\nWAIT 8: OTHER",0
 diag_text:
   db "\nAT ",1," RA ",1,"\nCOUNT ",1," PIC ",1
   db "\nDP ",1," ",1,"\n   ",1," ",1,"\nMI ",1," ",1,"\nSP ",1," ",1
+  db "\nPC ",1," ",1,"\nDMA ",1," ",1,"\nCONV ",1," ",1,"\nTASK ",1," ",1,"\nRAS ",1
+  db "\nAL ",1," ",1,"\nAB ",1," ",1," ",1
   db "\nPI ",1," AI ",1,"\nVI ",1," SI ",1
   db "\nRUN ",1,"\nL ",1," ",1," ",1,"\nFB ",1," ",1,"\nSENT ",1," REF ",1,0
 align(4)
