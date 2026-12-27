@@ -130,7 +130,7 @@ if {defined LOG_PPU} {
   la_gp(ra, done_restore_ra)
 
 jump_table:
-  dw PPU.WriteCtrl, reg1, reg2, reg3
+  dw PPU.WriteCtrl, WriteMask, reg2, reg3
   dw PPU.WriteOAM, PPU.WriteScroll, PPU.WriteAddr, PPU.WriteData
 
 reg1:
