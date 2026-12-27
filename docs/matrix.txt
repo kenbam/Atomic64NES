@@ -1,11 +1,11 @@
-# The core at commit 0c3dd16, 227 test ROMs, one emulated N64 in the changed gopher64.
-# 171 pass, 8 fail, 1 crashes, 47 have to be looked at. Before this fork: 72 pass, see matrix-before.txt.
+# The core at commit a035841, 227 test ROMs, one emulated N64 in the changed gopher64.
+# 171 pass, 12 show the right picture (same), 8 fail, 1 crashes, 35 have to be looked at. Before this fork: 72 pass, see matrix-before.txt.
 # Three of the failures test other revisions of the MMC3 chip, so no core can pass all of them.
 # Columns: ROM, console, result, first 12 digits of the picture's SHA-1, last text.
-240pee/240pee-bnrom.nes	ntsc	LOOK	6d7e13bc1efc	jklmlmnono pqpqrsrstutuvwvw xyxyz{z{|}|}~ ~ XYXYZ[Z[\]\]^_^_
-240pee/240pee.nes	ntsc	LOOK	6d7e13bc1efc	jklmlmnono pqpqrsrstutuvwvw xyxyz{z{|}|}~ ~ XYXYZ[Z[\]\]^_^_
-MMC1_A12/mmc1_a12.nes	ntsc	LOOK	4b3093336f96	-+(-$ ".4-3$1 3$23 " . . !1$& + # 42$ 4;# +;1 3. #)423 #$+ 8
-PaddleTest3/PaddleTest.nes	ntsc	LOOK	155f4ed95aa6	ead. Red block will turn green when paddle button is pressed
+240pee/240pee-bnrom.nes	ntsc	same	6d7e13bc1efc	jklmlmnono pqpqrsrstutuvwvw xyxyz{z{|}|}~ ~ XYXYZ[Z[\]\]^_^_
+240pee/240pee.nes	ntsc	same	6d7e13bc1efc	jklmlmnono pqpqrsrstutuvwvw xyxyz{z{|}|}~ ~ XYXYZ[Z[\]\]^_^_
+MMC1_A12/mmc1_a12.nes	ntsc	same	4b3093336f96	-+(-$ ".4-3$1 3$23 " . . !1$& + # 42$ 4;# +;1 3. #)423 #$+ 8
+PaddleTest3/PaddleTest.nes	ntsc	same	155f4ed95aa6	ead. Red block will turn green when paddle button is pressed
 apu_mixer/dmc.nes	ntsc	pass		. 2. Should be nearly silent. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
 apu_mixer/noise.nes	ntsc	pass		n, and out, without any tone. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
 apu_mixer/square.nes	ntsc	pass		. 2. Should be nearly silent. 3. Should play short tone. Some clicking might occur between the two tones.Also, a faint tone might be audible through headphones.
@@ -65,10 +65,10 @@ cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes	ntsc	pass		2 00 05 01 00 0
 cpu_reset/ram_after_reset.nes	ntsc	pass		ram_after_reset Passed
 cpu_reset/registers.nes	ntsc	pass		A X Y P S 34 56 78 FF 0F registers Passed
 cpu_timing_test6/cpu_timing_test.nes	ntsc	pass	2c21a3da79a5	6502 TIMING TEST (16 SECONDS) OFFICIAL INSTRUCTIONS ONLY PASSED
-dmc_dma_during_read4/dma_2007_read.nes	ntsc	LOOK	5ada60368843	11 22 11 22 33 44 11 22 11 22 159A7A8F
+dmc_dma_during_read4/dma_2007_read.nes	ntsc	same	5ada60368843	11 22 11 22 33 44 11 22 11 22 159A7A8F
 dmc_dma_during_read4/dma_2007_write.nes	ntsc	pass	6082f61bb4f7	 66 77 11 11 AA 33 44 55 66 77 11 11 AA 33 44 55 66 77 11 11 AA 33 44 55 66 77 dma_2007_write Passed
 dmc_dma_during_read4/dma_4016_read.nes	ntsc	pass	548258ab3ae1	08 08 07 08 08 dma_4016_read Passed
-dmc_dma_during_read4/double_2007_read.nes	ntsc	LOOK	f0b7d76fc98b	22 33 44 55 66 22 33 44 55 66 F018C287
+dmc_dma_during_read4/double_2007_read.nes	ntsc	same	f0b7d76fc98b	22 33 44 55 66 22 33 44 55 66 F018C287
 dmc_dma_during_read4/read_write_2007.nes	ntsc	pass	ce9878e0ada1	33 11 22 33 09 55 66 77 33 11 22 33 09 55 66 77 read_write_2007 Passed
 dmc_tests/buffer_retained.nes	ntsc	LOOK	88f6113e89b6	
 dmc_tests/latency.nes	ntsc	LOOK	88f6113e89b6	
@@ -132,7 +132,7 @@ mmc3_irq_tests/6.MMC3_rev_B.nes	ntsc	pass	548e7120138f	MMC3 IRQ COUNTER REVISION
 mmc3_test/1-clocking.nes	ntsc	pass		1-clocking Passed
 mmc3_test/2-details.nes	ntsc	pass		2-details Passed
 mmc3_test/3-A12_clocking.nes	ntsc	pass		3-A12_clocking Passed
-mmc3_test/4-scanline_timing.nes	ntsc	pass	c6fb869da5ce	4-scanline_timing Passed
+mmc3_test/4-scanline_timing.nes	ntsc	pass		4-scanline_timing Passed
 mmc3_test/5-MMC3.nes	ntsc	pass		5-MMC3 Passed
 mmc3_test/6-MMC6.nes	ntsc	FAIL 3		IRQ shouldn't occur when reloading after counter normally reaches 0 6-MMC6 Failed #3
 mmc3_test_2/rom_singles/1-clocking.nes	ntsc	pass		1-clocking Passed
@@ -143,8 +143,8 @@ mmc3_test_2/rom_singles/5-MMC3.nes	ntsc	pass		5-MMC3 Passed
 mmc3_test_2/rom_singles/6-MMC3_alt.nes	ntsc	FAIL 2		IRQ shouldn't be set when reloading to 0 due to counter naturally reaching 0 previously 6-MMC3_alt Failed #2
 mmc5test/mmc5test.nes	ntsc	LOOK	b6aee687cdea	$ & $ & $ & $ & $ & $ & $ & ''''''''''''''''''''''''''''''''
 mmc5test_v2/mmc5test.nes	ntsc	LOOK	490bd3052cfc	########################### ################################
-nes15-1.0.0/nes15-NTSC.nes	ntsc	LOOK	ba355034591d	 ac ac qs qs V1.0.0 @2011 MATHEW BRENAMAN MUSIC FROM BWV 558
-nes15-1.0.0/nes15-PAL.nes	pal	LOOK	ba355034591d	 ac ac qs qs V1.0.0 @2011 MATHEW BRENAMAN MUSIC FROM BWV 558
+nes15-1.0.0/nes15-NTSC.nes	ntsc	same	ba355034591d	 ac ac qs qs V1.0.0 @2011 MATHEW BRENAMAN MUSIC FROM BWV 558
+nes15-1.0.0/nes15-PAL.nes	pal	same	ba355034591d	 ac ac qs qs V1.0.0 @2011 MATHEW BRENAMAN MUSIC FROM BWV 558
 nes_instr_test/rom_singles/01-implied.nes	ntsc	pass		01-implied Passed
 nes_instr_test/rom_singles/02-immediate.nes	ntsc	pass		02-immediate Passed
 nes_instr_test/rom_singles/03-zero_page.nes	ntsc	pass		03-zero_page Passed
@@ -158,8 +158,8 @@ nes_instr_test/rom_singles/10-stack.nes	ntsc	pass		10-stack Passed
 nes_instr_test/rom_singles/11-special.nes	ntsc	pass		11-special Passed
 nmi_sync/demo_ntsc.nes	ntsc	LOOK	06828e912a3b	
 nmi_sync/demo_pal.nes	pal	LOOK	06828e912a3b	
-nrom368/fail368.nes	ntsc	LOOK	b8b2a323807e	<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-nrom368/test1.nes	ntsc	CRASH	94a48003b188	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $de08d147 $fb771af2  
+nrom368/fail368.nes	ntsc	same	b8b2a323807e	<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+nrom368/test1.nes	ntsc	CRASH	51d0b2d43e51	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $731df5a8 $84689309  
 ny2011/ny2011.nes	ntsc	LOOK	29946bf0c18c	'() !"#$%&'() !"#$%&'() !"#$ *+,-.%&'()*+,-. %&'()*+,-.%&'()
 oam_read/oam_read.nes	ntsc	pass		-------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- oam_read Passed
 oam_stress/oam_stress.nes	ntsc	pass		------ ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- oam_stress Passed
@@ -188,7 +188,7 @@ ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes	ntsc	pass		00 01 01 02 09-even_od
 ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes	ntsc	pass		08 08 09 07 10-even_odd_timing Passed
 read_joy3/count_errors.nes	ntsc	LOOK	aa434913266b	-----------XX----------- --------X----X---------------X ------------------------ Conflicts: 50/1000X
 read_joy3/count_errors_fast.nes	ntsc	FAIL	06c8426a2b37	-------------X-------------- ------------------------------ ------------------------ Errors: 20/1000
-read_joy3/test_buttons.nes	ntsc	LOOK	a222200ff3dd	Press indicated buttons A
+read_joy3/test_buttons.nes	ntsc	same	a222200ff3dd	Press indicated buttons A
 read_joy3/thorough_test.nes	ntsc	pass	26405eceb2f0	thorough_test Passed
 scanline-a1/scanline.nes	ntsc	LOOK	d0194eb2a362	 the VRAM address at | ****** the proper locations. | ******
 scanline/scanline.nes	ntsc	LOOK	9be92e39f63b	 the VRAM address at | ****** the proper locations. | ******
@@ -217,8 +217,8 @@ stars_se/StarsSE.NES	ntsc	LOOK	88f6113e89b6
 stomper/smwstomp.nes	ntsc	LOOK	25a79573be98	KKKKKKKKKKKKKKKKKKKKKKKKKKK KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
 stress/NEStress.NES	ntsc	LOOK	d1866df77616	---------------- 1 0 1 0 1 0 1 0 1 0 1 01234 Last Line 78901
 tutor/tutor.nes	ntsc	LOOK	0e2d9d3f895f	ROM COMMODORE BUSINESS MACHINES (C64'S CHARACTER ROM) READY.
-tvpassfail/tv.nes	ntsc	LOOK	654f1be4718e	HIS GOES DOUBLE FOR PEOPLE WITH EPILEPSY. PRESS START BUTTON
-vaus-test/vaus-test.nes	ntsc	LOOK	188d0c540ee3	
+tvpassfail/tv.nes	ntsc	same	654f1be4718e	HIS GOES DOUBLE FOR PEOPLE WITH EPILEPSY. PRESS START BUTTON
+vaus-test/vaus-test.nes	ntsc	same	188d0c540ee3	
 vbl_nmi_timing/1.frame_basics.nes	ntsc	pass	3e78aff775ba	PPU FRAME BASICS PASSED
 vbl_nmi_timing/2.vbl_timing.nes	ntsc	pass	14b82ec09ee9	VBL TIMING PASSED
 vbl_nmi_timing/3.even_odd_frames.nes	ntsc	pass	90c4b3ae27e1	EVEN ODD FRAMES PASSED
