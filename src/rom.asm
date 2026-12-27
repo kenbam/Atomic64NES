@@ -108,8 +108,8 @@ unsupported_high_mapper:
 nes2:
 // NES 2.0 header detected
 // TODO: submapper, CHRRAM size
-  ls_gp(lbu a0, nes_header + 8)
-  andi a0, 0b1111
+  jal SmallROM.CheckHeader
+  nop
   bnez a0, unsupported_high_mapper
   sll a0, 8
 
@@ -513,7 +513,7 @@ mapper_ok:
 // TODO layout to avoid cache aliasing with hot data
   ls_gp(lw a0, nes_rom_cart_addr)
   ls_gp(lw a1, rom_base)
-  jal PI.ReadSync
+  jal SmallROM.Read
   ls_gp(lw a2, rom_size)
 
 // Load persistent memory
