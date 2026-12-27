@@ -6,7 +6,7 @@ What it adds to Neon64 2.0:
 
 - Interrupts, vertical blank, sprite 0, sprite overflow, the APU frame counter and sample DMA happen at the cycle where the NES does them.
 - Colors, emphasis and grayscale can change between lines, the scroll also inside a line.
-- More boards: Konami VRC1 to VRC7, all modes and the split screen of the MMC5, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, Action 53, GTROM, the boards of Sachen and TXC, some of the long Chinese games, cartridges with several games and many simple ones. `src/rom.asm` has the list.
+- More boards: Konami VRC1 to VRC7, all modes and the split screen of the MMC5, Acclaim's version of the MMC3, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, Action 53, GTROM, the boards of Sachen and TXC, some of the long Chinese games, cartridges with several games and many simple ones. `src/rom.asm` has the list.
 - Games of up to 4 MB. Above 1 MB they need the Expansion Pak.
 - The sound chips of the VRC6, VRC7, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
