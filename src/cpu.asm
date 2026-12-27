@@ -1698,7 +1698,7 @@ print "CPU kernel is ", pc() - FinishCycleAndFetchOpcode, " bytes \n"
 // TODO: this should be discarded after CPU is set up, if icache is an issue
 // NOTE: Does not set PC, to do that properly requires something mapped to the
 // reset vector.
-constant reset_cycles(8)
+constant reset_cycles(7)
 scope InitCPU: {
   sw ra, 0(sp)
   addi sp, 8
