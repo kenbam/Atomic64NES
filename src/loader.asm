@@ -35,7 +35,56 @@ CommonInit:
 
   mtc0 r0, Status
 
-// TODO PI init, shutdown various other RCP, exception stuff?
+// The boot code or the menu may leave anything behind. All interrupts off, RSP and sound stopped.
+  lui t0, MI_BASE
+  lli t1, MI_MASK_CLR_SP|MI_MASK_CLR_SI|MI_MASK_CLR_AI|MI_MASK_CLR_VI|MI_MASK_CLR_PI|MI_MASK_CLR_DP
+  sw t1, MI_INTR_MASK (t0)
+
+  lui t0, SP_BASE
+  la t1, 0x00aa'aaae                // halt, clear everything else
+  sw t1, SP_STATUS (t0)
+-
+  lw t1, SP_STATUS (t0)
+  andi t1, 1
+  beqz t1,-
+  nop
+-
+  lw t1, SP_DMA_BUSY (t0)
+  bnez t1,-
+  nop
+  sw r0, SP_SEMAPHORE (t0)
+  lui t1, SP_PC_BASE
+  sw r0, SP_PC (t1)
+
+  lui t0, DPC_BASE
+  lli t1, 0x3d5                     // no XBUS, freeze or flush, counters at 0
+  sw t1, DPC_STATUS (t0)
+
+  lui t0, AI_BASE
+  sw r0, AI_CONTROL (t0)
+  sw r0, AI_LEN (t0)
+  sw r0, AI_STATUS (t0)
+
+  lui t0, MI_BASE
+  lli t1, 0x800                     // clear the DP interrupt
+  sw t1, 0 (t0)
+  lui t0, 0xa480
+  sw r0, 0x18 (t0)                  // SI interrupt
+  lui t0, PI_BASE
+  lli t1, 2
+  sw t1, PI_STATUS (t0)
+  lui t0, 0xa440
+  sw r0, 0x10 (t0)                  // VI interrupt
+
+// Memory behind the first MB, which the boot code has loaded
+  la t0, 0xa010'0400
+  la t1, 0xa040'0000
+-
+  sd r0, 0 (t0)
+  addi t0, 8
+  bne t0, t1,-
+  nop
+
 
   jr ra
   nop
