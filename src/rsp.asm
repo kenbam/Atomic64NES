@@ -104,9 +104,14 @@ if 1 != 1 {
 
 // Only start from idle
   lui t1, SP_BASE
+-
   lw t0, SP_STATUS (t1)
+  andi t0, RSP_SG7|RSP_HLT
+  xori t0, RSP_SG7
+// Idle, but not halted yet. A start would be lost now
+  beqz t0,-
   andi t0, RSP_SG7
-  beqz t0,+
+  bnez t0,+
   lli t0, CLR_HLT|CLR_BRK|SET_IOB
   sw t0, SP_STATUS (t1)
 +
