@@ -46,7 +46,7 @@ static int run(u32 pc,int load,u32 limit){
   for(;;){
     if(load==1)for(int i=0;i<64;i++)(void)r[i*8];
     if(load==2)for(int i=0;i<64;i++)(void)d[i&15];
-    if(SP(4)&1)return 0;
+    if((SP(4)&1)&&FAULT!=7)return 0;
     if(COUNT-t>limit*PER_MS){halt();return 1;}
   }
 }
@@ -68,7 +68,7 @@ static void table(u32 size){
 }
 static void dma(int n,const char*t,int method,u32 size,int load,u32 rounds){
   line(n,t);table(size);params();
-  DMEM(0)=rounds;DMEM(1)=TABLE&0xffffff;DMEM(2)=method;DMEM(3)=size;DMEM(4)=FAULT==1&&method==0;DMEM(5)=FAULT==7;
+  DMEM(0)=rounds;DMEM(1)=TABLE&0xffffff;DMEM(2)=method;DMEM(3)=size;DMEM(4)=FAULT==1&&method==0;
   int late=run(PC(rsp_dma),load,9000);
   if(n<=4)ready[n-1]=DMEM(9);
   result(DMEM(13),DMEM(8),DMEM(10),DMEM(11),late);
@@ -97,7 +97,7 @@ static void take(int n,const char*t,int how,u32 rounds){
     volatile u32*p=(volatile u32*)(RING+(i&15)*32);
     int f=FAULT==3&&!(i&1023);
     if(f)DMEM(5)=i;
-    if(f){if(SP(4)&1)SP(4)=1|4|8|0x80;ms(1);}
+    if(f)for(int k=0;k<2;k++){if(SP(4)&1){SP_PC=PC(rsp_take);SP(4)=1|4|8|0x80;}ms(1);}
     if(how==1){fill((volatile u32*)((u32)p|0x20000000),i);}
     else{CREATE(p);CREATE((u32)p+16);fill(p,i);BACK(p);BACK((u32)p+16);}
     DMEM(5)=i;
@@ -143,7 +143,7 @@ static void mem(int n){
   u32 t=COUNT;int late=0;
   do{i++;DMEM(0x100+(i&31))=i*0x10001;if(DMEM(0x100+(i&31))!=i*0x10001)bad++;
     if(COUNT-t>5000*PER_MS){late=1;SP(4)=2;break;}
-  }while(!(SP(4)&1));
+  }while(!(SP(4)&1)||FAULT==7);
   result(DMEM(13)+i,DMEM(8)+bad,0,0,late);
 }
 
