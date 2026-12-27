@@ -2,6 +2,13 @@
 // which are fetched but not shown yet.
 WriteMask:
 // In: cpu_t0
+  jal EndLine
+  lli t3, 3 * ppu_div                // the picture goes on and off a few dots late
+  andi t0, cpu_t0, 0b0001'1000
+  bnez t3,+                         // this line's end has used it already
+  sb t0, ppu_rendering (r0)
+  sb t0, line_rendering (r0)
++
   lbu t0, ppu_mask (r0)
   nor t1, cpu_t0, r0
   and t0, t1
@@ -23,7 +30,7 @@ WriteMask:
   ls_gp(lw t1, bg_pat_pos)
   sw r0, -4 (t1)
   j ppu_write_handler.reg1
-  nop
+  la_gp(ra, ppu_write_handler.done_restore_ra)
 +
   bnez t0,+
   nop
@@ -36,4 +43,4 @@ WriteMask:
   move ppu_t0, t1
 background_kept:
   j ppu_write_handler.reg1
-  nop
+  la_gp(ra, ppu_write_handler.done_restore_ra)

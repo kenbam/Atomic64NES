@@ -23,6 +23,8 @@ data_read_time:; dd 0     // last read of $2007
 ppu_catchup_cb:; dw 0
 ppu_sprite_size_cb:; dw 0  // for a mapper that watches the size of the sprites
 ppu_a12_mask:; dh 0  // 0x1000 on cartridges that watch address line 12
+ppu_rendering:; db 0    // the bits of ppu_mask that turn the picture on
+line_rendering:; db 0   // the same for the end of this line
 align(4)
 
 ppu_scroll:;  dh 0

@@ -34,6 +34,8 @@ data_drawing:
   lw a3, -12 (sp)
   lw cpu_t1, -8 (sp)
 +
+  jal EndLine
+  lli t3, 0
   lw ra, -16 (sp)
   addi sp, -16
 

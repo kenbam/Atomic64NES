@@ -7,7 +7,7 @@ Init:
   lli ppu_vaddr, 0
   sw r0, ppu_catchup_cb (r0)
   sw r0, ppu_sprite_size_cb (r0)
-  sh r0, ppu_a12_mask (r0)
+  sw r0, ppu_a12_mask (r0)          // also ppu_rendering and line_rendering
   sh r0, ppu_scroll (r0)
   sb r0, ppu_fine_x_scroll (r0)
   sb r0, ppu_scroll_latch (r0)

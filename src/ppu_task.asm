@@ -1066,10 +1066,10 @@ if {defined PPU_MMC4} {
   lli a0, 1
 +
 
-  lbu t0, ppu_mask (r0)
-  andi t0, 0b0001'1000
+  lbu t0, line_rendering (r0)
+  lbu t1, ppu_rendering (r0)
   beqz t0, line_end
-  nop
+  sb t1, line_rendering (r0)
 
 // Increment fine Y
   addi t0, ppu_vaddr, 0b0001'0000'0000'0000
