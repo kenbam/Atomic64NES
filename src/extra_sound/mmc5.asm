@@ -162,7 +162,7 @@ pulse:
   addu t0, t9
   lbu t2, 0 (t0)
   beqz t2, register_done
-  la t1, regs
+  la t1, regs  // half after the jump
   sll t2, t9, 2
   addu t1, t2
   la a2, phases

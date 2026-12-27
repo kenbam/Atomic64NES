@@ -62,7 +62,7 @@ SoundRender:
   la t0, sound_off
   lw t0, 0 (t0)
   bnez t0, register_done
-  la t0, memory
+  la t0, memory  // half after the jump
   lbu t0, 0x7f (t0)
   srl t0, 4
   andi t0, 0b111

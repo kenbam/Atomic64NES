@@ -28,7 +28,7 @@ SoundRegister:
   sb a1, 0 (t0)
   addi t1, a0, -13
   bnez t1, register_done
-  la t0, envelope_step
+  la t0, envelope_step  // half after the jump
   sw r0, 0 (t0)
 register_done:
   jr ra
@@ -195,7 +195,7 @@ channel_loop:
   addi t1, 1
   slti sp_t5, t1, 2
   bnez sp_t5, next_channel     // volume 0
-  la sp_t5, level_table
+  la sp_t5, level_table  // half after the jump
   addu t1, sp_t5
   beqz t2, slow_channel
   lbu a3, 0 (t1)

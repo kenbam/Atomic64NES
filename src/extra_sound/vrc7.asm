@@ -75,7 +75,7 @@ include "vrc7_tables.asm"
 SoundRegister:
   andi t1, a0, reset_register
   bnez t1, write_reset
-  la t0, regs
+  la t0, regs  // half after the jump
   addu t0, a0
   lbu t2, 0 (t0)
   sb a1, 0 (t0)
@@ -501,7 +501,7 @@ no_change:
   addu t0, t2
   andi t2, sp_s2, 0x80
   beqz t2,+
-  la t2, tremolo_level
+  la t2, tremolo_level  // half after the jump
   lw t2, 0 (t2)
   addu t0, t2
 +
@@ -547,7 +547,7 @@ volume_done:
   sll t0, 1
   andi t1, sp_s2, 0x40
   beqz t1,+
-  la t1, vibrato
+  la t1, vibrato  // half after the jump
   lw t1, 0 (t1)
   srl t1, 29
   srl t2, t0, 7

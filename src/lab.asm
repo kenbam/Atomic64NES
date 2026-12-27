@@ -130,7 +130,7 @@ MemoryTable:
   ls_gp(lbu t2, flags6)
   andi t3, t2, 0b1000
   beqz t3,+
-  la t0, four_screen_ram
+  la t0, four_screen_ram  // half after the jump
   lab_memory(LAB_VIDEO_MEMORY, 0, 0x800, 0x800)
 +
   la_gp(t0, palette_ram)
@@ -155,7 +155,7 @@ MemoryTable:
   sw t1, LAB_MEMORY_SIZE - LAB_MEMORY_ENTRY (t9)
   ls_gp(lbu t1, chrrom_page_count)
   bnez t1,+
-  la t0, chrram
+  la t0, chrram  // half after the jump
   lab_memory(LAB_PATTERN_RAM, 0, 0x2000, 0)
 +
   lli t0, lab_memories

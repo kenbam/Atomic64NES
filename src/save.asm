@@ -31,12 +31,12 @@ scope LoadExtraRAMFromSRAM: {
   lli a2, sram_save_header_size
   ls_gp(ld t0, sram_save_header)
   bne t0, t1, no_first_copy
-  la a0, sram_save_footer_cart_addr
+  la a0, sram_save_footer_cart_addr  // half after the jump
   jal read_mark
   lli a2, sram_save_footer_size
   ls_gp(ld t0, sram_save_footer)
   bne t0, t1, no_first_copy
-  la a0, sram_save_data_cart_addr
+  la a0, sram_save_data_cart_addr  // half after the jump
   jal read_copy
   nop
 
@@ -78,7 +78,7 @@ read_second_copy:
 second_bad:
   ls_gp(lbu t0, save_first_good)
   beqz t0, clear_ram
-  la a0, sram_save_data_cart_addr
+  la a0, sram_save_data_cart_addr  // half after the jump
   jal read_copy
   nop
   j end

@@ -23,6 +23,7 @@ LAB_COMMIT?=$(shell git rev-parse HEAD)$(if $(shell git status --porcelain),0000
 LOADER_BASS_CMD=$(BASS) src/loader.asm -d 'NTSC_BIN=$(NTSC_BIN)' -d 'PAL_BIN=$(PAL_BIN)' -o neon64bu.rom
 
 loader: $(TOOLS)
+	if command -v python3 > /dev/null; then python3 tools/check_delay_slots.py src; fi
 ifdef LAB
 	printf '%s' $(LAB_COMMIT) | xxd -r -p > src/lab_commit.bin
 endif

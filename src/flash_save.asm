@@ -347,7 +347,7 @@ Load:
   lli a3, 0
 slot_chosen:
   beqz v1, load_small
-  la t0, flash_saves
+  la t0, flash_saves  // half after the jump
   sd v1, 0 (t0)
   lli t1, 1
   sb t1, flash_large - flash_saves (t0)
@@ -445,7 +445,7 @@ read_slot:
   sd r0, 0 (a0)
   save_hash_blocks()
   bne v1, a2, slot_bad
-  la t0, flash_image_count
+  la t0, flash_image_count  // half after the jump
   j slot_read
   ld v1, 0 (t0)
 slot_bad:

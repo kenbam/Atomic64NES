@@ -129,7 +129,7 @@ WriteX1:
   andi a0, cpu_t1, 0xff
   addi a0, -0xf0
   bgez a0,+
-  la t0, nes_extra_ram - 0x6000
+  la t0, nes_extra_ram - 0x6000  // half after the jump
   addu t0, cpu_t1
   jr ra
   sb cpu_t0, 0 (t0)
