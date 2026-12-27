@@ -534,6 +534,7 @@ OAMDMA:
 // In: cpu_t0
   sll t0, cpu_t0, 2
   lw t1, cpu_read_map (t0)
+  bltz t1, register_dma
   sll t0, cpu_t0, 8
   add t0, t1
 
@@ -558,6 +559,10 @@ OAMDMA:
 
   jr ra
   sb r0, are_sprites_evaled (r0)
+
+register_dma:
+  j RegisterDMA
+  nop
 }
 
 include "ppu_tables.asm"
