@@ -11,7 +11,7 @@ What it adds to Neon64 2.0:
 - The sound chips of the VRC6, VRC7, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
 - Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
-- Homebrew on GTROM and UNROM 512 boards keeps what it writes to its flash, as far as it fits into the 8 KB of a save.
+- Homebrew on GTROM and UNROM 512 boards keeps what it writes to its flash, up to seven full sectors of 4 KB. If a game changes more, the core says so and keeps the save before.
 
 Not there yet:
 

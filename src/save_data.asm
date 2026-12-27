@@ -42,6 +42,11 @@ end_bss()
 // clobbers t0-t4, a1
 macro save_hash(evaluate bytes) {
   lli a1, {bytes} / 32
+  save_hash_blocks()
+}
+
+// The same of a1 * 32 bytes
+macro save_hash_blocks() {
   daddu v1, r0, r0
   daddu t4, r0, r0
 save_hash_loop{#}:
