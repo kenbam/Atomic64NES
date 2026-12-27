@@ -96,9 +96,22 @@ still_fail:
   j after_nes2
   ls_gp(sb r0, flags7)
 
+unsupported_high_mapper:
+  ls_gp(lbu t0, flags6)
+  ls_gp(lbu t1, flags7)
+  srl t0, 4
+  andi t1, 0xf0
+  or a0, t0
+  j unsupported
+  or t0, a0, t1
+
 nes2:
 // NES 2.0 header detected
 // TODO: submapper, CHRRAM size
+  ls_gp(lbu a0, nes_header + 8)
+  andi a0, 0b1111
+  bnez a0, unsupported_high_mapper
+  sll a0, 8
 
 if {defined NTSC_NES} {
 // Check if we should switch to PAL mode from default NTSC mode
@@ -317,6 +330,21 @@ not_mmc3_base:
   j Mapper4_MMC3_TQROM.Init
   la_gp(ra, mapper_ok)
 +
+// MMC3 with RAM behind some CHR bank numbers
+  la_gp(t1, chrram_boards)
+-
+  lbu t2, 0 (t1)
+  beqz t2, not_chrram_board
+  addi t1, 4
+  bne t0, t2,-
+  lbu t2, -3 (t1)
+  lbu t3, -2 (t1)
+  ls_gp(sb t2, mmc3_ram_mask)
+  ls_gp(sb t3, mmc3_ram_value)
+  load_overlay_from_rom(mapper_overlay, 4_chrram)
+  j Mapper4_MMC3_CHRRAM.Init
+  la_gp(ra, mapper_ok)
+not_chrram_board:
   ls_gp(sh t0, mapper_number)
   la_gp(t1, board_regs)
   lli t2, 32
@@ -356,6 +384,15 @@ macro shared_board(evaluate first, evaluate last, overlay_label, init) {
   dw {init}
 }
 align(4)
+// Mapper, mask and value of the CHR bank numbers in RAM
+chrram_boards:
+  db 74, 0b1111'1110, 8, 0
+  db 191, 0x80, 0x80, 0
+  db 192, 0b1111'1100, 8, 0
+  db 194, 0b1111'1110, 0, 0
+  db 195, 0b1111'1100, 0, 0
+  db 0, 0, 0, 0
+
 shared_boards:
   shared_board(16, 16, bandai, MapperBandai.Init)
   shared_board(18, 18, jaleco18, Mapper18.Init)
@@ -363,8 +400,10 @@ shared_boards:
   shared_board(24, 24, vrc6, MapperVRC6.Init)
   shared_board(25, 25, vrc4, MapperVRC4.Init)
   shared_board(26, 26, vrc6, MapperVRC6.Init)
+  shared_board(28, 28, action53, MapperAction53.Init)
   shared_board(32, 32, irem, MapperIrem.Init)
   shared_board(33, 33, taito, MapperTaito.Init)
+  shared_board(48, 48, taito, MapperTaito.Init)
   shared_board(65, 65, irem, MapperIrem.Init)
   shared_board(67, 68, sunsoft, MapperSunsoft.Init)
   shared_board(73, 73, vrc3, MapperVRC3.Init)
@@ -379,12 +418,15 @@ shared_boards:
   shared_board(154, 154, namco, MapperNamco.Init)
   shared_board(157, 157, bandai, MapperBandai.Init)
   shared_board(159, 159, bandai, MapperBandai.Init)
+  shared_board(163, 163, chinese, MapperChinese.Init)
+  shared_board(178, 178, chinese, MapperChinese.Init)
   shared_board(206, 206, namco, MapperNamco.Init)
   shared_board(207, 207, taito, MapperTaito.Init)
   shared_board(210, 210, namco, MapperNamco.Init)
 macro latch_boards(evaluate first, evaluate last) {
   shared_board({first}, {last}, latches, MapperLatches.Init)
 }
+  latch_boards(13, 13)
   latch_boards(34, 34)
   latch_boards(38, 38)
   latch_boards(70, 70)
@@ -396,6 +438,7 @@ macro latch_boards(evaluate first, evaluate last) {
   latch_boards(97, 97)
   latch_boards(101, 101)
   latch_boards(107, 107)
+  latch_boards(111, 111)
   latch_boards(113, 113)
   latch_boards(133, 133)
   latch_boards(140, 140)

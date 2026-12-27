@@ -10,6 +10,8 @@ constant handler(board_regs + 4)
 constant at_8000(0)
 constant at_6000(1)
 constant at_4100(2)     // each address up to $5FFF with this bit set
+constant at_5000(8)     // and at $7000
+constant at_4000(16)    // all of $4100-$5FFF
 // What is at $8000 and $C000 at first
 constant first_last(0)
 constant first_32k(4)
@@ -21,6 +23,7 @@ macro board(evaluate number, evaluate where, handler) {
 }
 
 boards:
+  board(13, at_8000 | first_32k, CPROM)
   board(34, at_6000 | first_32k, Nina001)
   board(38, at_6000 | first_32k, Bitcorp38)
   board(70, at_8000, Bandai70)
@@ -36,6 +39,7 @@ boards:
   board(97, at_8000, Irem97)
   board(101, at_6000, Chr101)
   board(107, at_8000 | first_32k, Magic107)
+  board(111, at_5000 | first_32k, GTROM)
   board(113, at_4100 | first_32k, Nina06)
   board(133, at_4100 | first_32k, Sachen133)
   board(140, at_6000 | first_32k, Jaleco140)
@@ -49,7 +53,7 @@ boards:
   board(184, at_6000, Sunsoft184)
   board(185, at_8000, CNROM185)
   board(232, at_8000, Quattro232)
-  board(240, at_4100 | first_32k, Game240)
+  board(240, at_4000 | first_32k, Game240)
   board(241, at_8000 | first_32k, Bank241)
   board(242, at_8000 | first_32k, Address242)
   dh 0, 0
@@ -96,6 +100,29 @@ Init:
   j register_done
   nop
 +
+  andi t3, a3, at_4000
+  beqz t3,+
+  lli t2, 0x1f
+-
+  sw t0, cpu_write_map + 0x41 * 4 (t1)
+  addi t2, -1
+  bnez t2,-
+  addi t1, 4
+  j register_done
+  nop
++
+  andi t3, a3, at_5000
+  beqz t3,+
+  lli t2, 0x10
+-
+  sw t0, cpu_write_map + 0x50 * 4 (t1)
+  sw t0, cpu_write_map + 0x70 * 4 (t1)
+  addi t2, -1
+  bnez t2,-
+  addi t1, 4
+  j register_done
+  nop
++
   lli t2, 0x80
 -
   sw t0, cpu_write_map + 0x80 * 4 (t1)
@@ -103,6 +130,13 @@ Init:
   bnez t2,-
   addi t1, 4
 register_done:
+
+// 13 and 111 have more CHR RAM than usual. The others with CHR RAM never switch it.
+  ls_gp(lbu t0, chrrom_page_count)
+  bnez t0,+
+  lli t0, 0x7fff
+  ls_gp(sw t0, chrrom_mask)
++
 
   andi t0, a3, first_32k
   beqz t0,+
@@ -461,6 +495,36 @@ Game240:
   field(a1, 0, 4)
   j PRG32AndCHR8
   nop
+
+// 16K of CHR RAM, the first 4K stay
+CPROM:
+  andi a1, cpu_t0, 0b11
+  j SetCHR4
+  lli a0, 4
+
+// 32K of RAM: two banks of 8K for tiles, then two for nametables. Writing to the flash of the
+// board is not possible.
+GTROM:
+  addi sp, 8
+  sw ra, -8 (sp)
+  sw cpu_t0, -4 (sp)
+  jal SetPRG32
+  andi a1, cpu_t0, 0b1111
+  lw t0, -4 (sp)
+  srl a1, t0, 4
+  jal SetCHR8
+  andi a1, 1
+  lw t0, -4 (sp)
+  andi t0, 0b10'0000
+  sll t0, 13 - 5
+  la a0, chrram + 0x4000
+  addu a0, t0
+  addi a1, a0, 0x400
+  addi a2, a0, 0x800
+  addi a3, a0, 0xc00
+  lw ra, -8 (sp)
+  j FourScreenMirroring
+  addi sp, -8
 
 Bank241:
   j SetPRG32

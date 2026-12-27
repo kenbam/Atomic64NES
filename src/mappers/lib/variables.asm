@@ -3,12 +3,15 @@
 begin_bss()
 align(8)
 banks_vaddr:;       dw 0
+line_handler:;      dw 0      // for the PPU overlay `lines`
 mapper_number:;     dh 0
 cycle_irq_latch:;   dh 0
 cycle_irq_count:;   dh 0
 banks_tlb_index:;   db 0
 vrc_irq_latch:;     db 0
 vrc_irq_control:;   db 0
+mmc3_ram_mask:;     db 0      // CHR bank numbers that are in RAM: number & mask == value
+mmc3_ram_value:;    db 0
 align(8)
 board_regs:;        fill 32   // zero at the start of a game
 constant eeprom_clock(board_regs + 20)

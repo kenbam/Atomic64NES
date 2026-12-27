@@ -88,6 +88,12 @@ if {defined LOG_VRAM_ADDR} {
   nop
 }
 
+if {defined PPU_LINES} {
+  ls_gp(lw t0, line_handler)
+  jalr t0
+  nop
+}
+
 if {defined PPU_MMC3} {
   mmc3_clock(mmc3_sprites_high, mmc3_sprite_irq_delay)
   daddi cycle_balance, sprite_fetch_pixels * ppu_div

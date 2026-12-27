@@ -29,26 +29,32 @@ end_bss()
 // regardless of variant. The label, though, is defined only in the base
 MMC3ScanlineCounter:
 } // end of base-only values
-  ls_gp(lbu t0, mmc3_scanline_counter)
-  bnez t0,+
-  addi t0, -1
-  ls_gp(lbu t0, mmc3_scanline_latch)
-+
-  bnez t0,+
-  ls_gp(sb t0, mmc3_scanline_counter)
-// Zero after counting or reloading, trigger IRQ
-  ls_gp(lbu t1, mmc3_irq_enabled)
-  beqz t1,+
-  nop
-  irq_raise(intMapper, t0, t1)
-+
-  jr ra
-  nop
+include "lib/mmc3_counter.asm"
 
 scope Mapper4_{MMC3_VARIANT}: {
 Init:
   addi sp, 8
   sw ra, -8 (sp)
+
+if {MMC3_VARIANT} == MMC3_CHRRAM {
+// Some of these boards have 4K of RAM at $5000
+  jal TLB.AllocateVaddr
+  lli a0, 0x2000
+  move t4, a0
+  mtc0 a1, Index
+  la a1, nes_mmc5_ram1 & 0x1fff'ffff
+  jal TLB.Map8K
+  nop
+  addi t0, t4, -0x5000
+  lli t1, 0
+  lli t2, 0x10
+-
+  sw t0, cpu_read_map + 0x50 * 4 (t1)
+  sw t0, cpu_write_map + 0x50 * 4 (t1)
+  addi t2, -1
+  bnez t2,-
+  addi t1, 4
+}
 
 // Init vars
   ls_gp(sd r0, mmc3_bank_data)
@@ -314,7 +320,7 @@ if {MMC3_VARIANT} == MMC3_TQROM {
         sw a0, ppu_map + {page_addr}/0x400*4 + 9*4 (r0) // 0x2400 or 0x2c00
     }
     andi t1, cpu_t0, 0b0111'1110 // low bit unused
-} else if {MMC3_VARIANT} == MMC3_base {
+} else {
     // base, all bits
     andi t1, cpu_t0, 0b1111'1110 // low bit unused
 }
@@ -325,6 +331,15 @@ if {MMC3_VARIANT} == MMC3_TQROM {
     and t1, t3
     la t0, chrram
     andi t1, 0x1fff // 8K, maybe unnecessary with all the other masks
++
+} else if {MMC3_VARIANT} == MMC3_CHRRAM {
+    ls_gp(lbu t2, mmc3_ram_mask)
+    ls_gp(lbu a0, mmc3_ram_value)
+    and t2, cpu_t0
+    bne t2, a0,+
+    and t1, t3
+    la t0, chrram
+    andi t1, 0x1fff
 +
 } else {
     and t1, t3
@@ -370,6 +385,15 @@ if {MMC3_VARIANT} == MMC3_TQROM {
     and t1, t3
     la t0, chrram
     andi t1, 0x1fff // 8K, maybe unnecessary with all the other masks
++
+} else if {MMC3_VARIANT} == MMC3_CHRRAM {
+    ls_gp(lbu t2, mmc3_ram_mask)
+    ls_gp(lbu a0, mmc3_ram_value)
+    and t2, cpu_t0
+    bne t2, a0,+
+    and t1, t3
+    la t0, chrram
+    andi t1, 0x1fff
 +
 } else {
     and t1, t3

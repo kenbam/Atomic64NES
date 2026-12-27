@@ -1,4 +1,6 @@
-// Mappers 33 (Taito TC0190), 80 and 207 (X1-005), 82 (X1-017)
+// Mappers 33 (Taito TC0190), 48 (TC0690), 80 and 207 (X1-005), 82 (X1-017)
+
+include "lib/mmc3_counter.asm"
 
 scope MapperTaito: {
 constant banks(board_regs)        // the first two are for 2K
@@ -11,6 +13,8 @@ Init:
   nop
 
   ls_gp(lhu t0, mapper_number)
+  addi t1, t0, -48
+  beqz t1, Init48
   addi t0, -33
   beqz t0,+
   la_gp(t1, WriteX1)
@@ -28,14 +32,29 @@ Init:
   jr ra
   addi sp, -8
 
-// Mapper 33
+Init48:
+  ls_gp(sb r0, mmc3_scanline_counter)
+  ls_gp(sb r0, mmc3_scanline_latch)
+  ls_gp(sb r0, mmc3_irq_enabled)
+  lli t0, 0x1000
+  sh t0, ppu_a12_mask (r0)
+  load_overlay_from_rom(ppu_overlay, mmc3)
+  la a0, 0
+  la_gp(a1, ppu_mmc3.FrameLoop)
+  jal Scheduler.ScheduleTaskFromNow
+  lli a2, ppu_task
+  lw ra, -8 (sp)
+  jr ra
+  addi sp, -8
+
+// Mappers 33 and 48
 Write:
   andi a0, cpu_t1, 0b11
   srl t0, cpu_t1, 13
   andi t0, 0b11
   beqz t0, WriteFirst
   addi t0, -1
-  bnez t0, Nothing
+  bnez t0, WriteTC0690
   nop
   move a1, cpu_t0
   j SetCHR1
@@ -53,9 +72,13 @@ WriteFirst:
   andi a1, cpu_t0, 0b11'1111
   addi sp, 8
   sw ra, -8 (sp)
+  ls_gp(lhu t0, mapper_number)
+  addi t0, -48
+  beqz t0, first_bank     // the bit is in another register there
   srl a0, cpu_t0, 6
   jal SetMirroring
   andi a0, 1
+first_bank:
   lw ra, -8 (sp)
   addi sp, -8
   andi a1, cpu_t0, 0b11'1111
@@ -64,6 +87,38 @@ WriteFirst:
 WritePRG1:
   j SetPRG8
   lli a0, 2
+
+// t0: 1 for $C000, 2 for $E000
+WriteTC0690:
+  ls_gp(lhu t1, mapper_number)
+  addi t1, -48
+  bnez t1, Nothing
+  addi t0, -2
+  bnez t0,+
+  addi t0, a0, -1
+  bnez a0, Nothing
+  srl a0, cpu_t0, 6
+  j SetMirroring
+  andi a0, 1
++
+// The same counter as in the MMC3, with an inverted start value
+  bgez t0,+
+  xori t1, cpu_t0, 0xff
+  jr ra
+  ls_gp(sb t1, mmc3_scanline_latch)
++
+  bnez t0,+
+  addi t0, -1
+  jr ra
+  ls_gp(sb r0, mmc3_scanline_counter)
++
+  beqzl t0, irq_switched
+  lli t1, 1
+  irq_clear(intMapper, t0, t1)
+  lli t1, 0
+irq_switched:
+  jr ra
+  ls_gp(sb t1, mmc3_irq_enabled)
 
 Nothing:
   jr ra

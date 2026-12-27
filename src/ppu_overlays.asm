@@ -36,4 +36,11 @@ define PPU_RAMBO()
 include "ppu_task.asm"
 }
 
+// Calls line_handler before each line
+begin_overlay(lines)
+scope ppu_lines {
+define PPU_LINES()
+include "ppu_task.asm"
+}
+
 end_overlay_region()

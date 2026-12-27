@@ -82,7 +82,9 @@ WriteCHR:
   jr ra                     // 157 has RAM without banks
   nop
 +
-// Selects one half of the PRG ROM
+// The first four select one half of the PRG ROM
+  andi t0, a0, 0b100
+  bnez t0, Nothing
   andi t0, cpu_t0, 1
   sll t0, 4
   ls_gp(sb t0, prg_outer)
