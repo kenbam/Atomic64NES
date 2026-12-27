@@ -9,8 +9,18 @@ WriteMask:
   sb t0, ppu_rendering (r0)
   sb t0, line_rendering (r0)
 +
-  beqz t0, sprites_not_seen
   lhu t1, ppu_a12_mask (r0)         // cartridges that watch address line 12
+  andi t2, t1, 0x8000
+  beqz t2,+
+  nop
+  jal MMC3ScanlineCounter           // lib/mmc3_acclaim.asm
+  lli t0, 3
+  j sprites_not_seen
+  nop
++
+  andi t0, cpu_t0, 0b0001'1000
+  beqz t0, sprites_not_seen
+  nop
   beqz t1, sprites_not_seen
   lbu t0, ppu_mask (r0)
   andi t0, 0b0001'1000
@@ -61,6 +71,31 @@ background_kept:
 // Turning the picture on while the sprites of the next line are fetched. FrameLoop looked before that
 // and didn't count this line for the MMC3.
 SeeSprites:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal SpritePhase
+  nop
+  lw ra, -8 (sp)
+  daddi t0, -(bg_dummy_nt_pixels + 1) * ppu_div  // the last pattern of the last sprite
+  bltz t0, sprites_seen
+  addi sp, -8
+  lbu t1, ppu_ctrl (r0)
+  srl t1, 3
+  andi t1, 0b111
+  lli t0, mmc3_sprites_high
+  srlv t0, t1
+  andi t0, 1
+  beqz t0, sprites_seen
+  nop
+  j MMC3ScanlineCounter
+  nop
+sprites_seen:
+  jr ra
+  nop
+
+// Returns how many cycles the fetches of the sprites still last, or a negative number at other times.
+// clobbers t0-t2
+SpritePhase:
 // All variants of FrameLoop with this counter wait here while the sprites are fetched
   lw t0, task_ras + ppu_task * 4 (r0)
   la t1, sprites_instructions
@@ -73,22 +108,11 @@ SeeSprites:
   ld t0, task_times + ppu_task * 8 (r0)
   ld t1, target_cycle (r0)
   dadd t1, cycle_balance
+  jr ra
   dsub t0, t1
-  daddi t0, -(bg_dummy_nt_pixels + 1) * ppu_div  // the last pattern of the last sprite
-  bltz t0,+
-  lbu t1, ppu_ctrl (r0)
-  srl t1, 3
-  andi t1, 0b111
-  lli t0, mmc3_sprites_high
-  srlv t0, t1
-  andi t0, 1
-  beqz t0,+
-  nop
-  j MMC3ScanlineCounter
-  nop
 +
   jr ra
-  nop
+  addi t0, r0, -1
 
 align(8)
 sprites_instructions:

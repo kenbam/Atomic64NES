@@ -294,7 +294,7 @@ a12_rises:
   nop
 +
   j MMC3ScanlineCounter
-  nop
+  lli t0, 2                         // for lib/mmc3_acclaim.asm
 
 WriteData:
 if {defined LOG_PPU_DATA} {
