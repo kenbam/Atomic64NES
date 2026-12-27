@@ -149,8 +149,11 @@ scope SaveExtraRAMToSRAM: {
   ls_gp(sb t0, save_show)
   beqz t1, start
   nop
-  jr ra
+// The core is saving already. Do it again after that, and tell the player at once.
   ls_gp(sb t0, save_again)
+  lli t0, 2
+  j ShowSaving
+  ls_gp(sb t0, save_show)
 
 // Saving without being asked starts here
 start:
@@ -244,6 +247,12 @@ check_second:
   ls_gp(sb t0, save_step_wait)
 
   ls_gp(lbu t0, save_show)
+  lli t1, 2
+  bne t0, t1,+
+  nop
+// Don't come back when the player has closed the message
+  ls_gp(lbu t0, menu_enabled)
++
 // Tail call
   bnez t0, ShowSaveSuccess
   ls_gp(sb r0, save_show)
@@ -419,32 +428,20 @@ no_header:
   dd 0
 align_dcache()
 
+ShowSaving:
+  la t0, SavingHeader
+  j show_message
+  nop
 ShowSaveSuccess:
-  addi sp, 8
-  sw ra, -8 (sp)
-
-  lli t0, 1
-  ls_gp(sb t0, menu_enabled)
-
-  jal Menu.StartBuild
-  nop
-
   la t0, SaveSuccessHeader
-  ls_gp(sw t0, menu_header_proc)
-
-  jal Menu.AddItem
-  la_gp(a0, ok_menu_item)
-
-  jal Menu.FinishBuild
+  j show_message
   nop
-
-  lw ra, -8 (sp)
-  jr ra
-  addi sp, -8
-
 ShowSaveError:
-  addi sp, 8
+  la t0, SaveErrorHeader
+show_message:
+  addi sp, 16
   sw ra, -8 (sp)
+  sw t0, -16 (sp)
 
   lli t0, 1
   ls_gp(sb t0, menu_enabled)
@@ -452,7 +449,7 @@ ShowSaveError:
   jal Menu.StartBuild
   nop
 
-  la t0, SaveErrorHeader
+  lw t0, -16 (sp)
   ls_gp(sw t0, menu_header_proc)
 
   jal Menu.AddItem
@@ -463,7 +460,13 @@ ShowSaveError:
 
   lw ra, -8 (sp)
   jr ra
-  addi sp, -8
+  addi sp, -16
+
+SavingHeader:
+// Tail call
+  la a0, saving_msg
+  j PrintStr0
+  nop
 
 SaveErrorHeader:
 // Tail call
@@ -477,7 +480,10 @@ SaveSuccessHeader:
   j PrintStr0
   nop
 
+saving_msg:
+  db " Saving...      \n",0
 save_success_header_msg:
   db " Save ok!       \n",0
 save_error_msg:
   db " Save failed    \n",0
+align(4)
