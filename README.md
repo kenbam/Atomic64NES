@@ -6,10 +6,17 @@ What it adds to Neon64 2.0:
 
 - Interrupts, vertical blank, sprite 0, sprite overflow, the APU frame counter and sample DMA happen at the cycle where the NES does them.
 - Colors, emphasis and grayscale can change between lines.
-- More boards: Konami VRC1 to VRC7, all modes of the MMC5, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, and many simple ones. `src/rom.asm` has the list.
+- More boards: Konami VRC1 to VRC7, all modes of the MMC5, Bandai, Jaleco, Taito, Sunsoft, Irem and Namco boards, Action 53, GTROM, some of the long Chinese games and many simple ones. `src/rom.asm` has the list.
+- Games of up to 4 MB. Above 1 MB they need the Expansion Pak.
 - The sound chips of the VRC6, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
 - Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
+
+Not there yet:
+
+- The FM sound of the VRC7, the split screen of the MMC5, and the second memory chip of one Datach game.
+- Colors and the fine horizontal scroll change between lines, not inside one.
+- The flash of GTROM and UNROM 512 cartridges can't be written, so these games don't keep their saves.
 
 `docs/matrix.txt` has the results of the public NES test ROMs, made by `tools/test/matrix.py` in an N64 emulator. Each of these programs checks one behavior of the console, often to a single cycle, and many games never depend on it. So the share that passes says how exact the emulation is. It says nothing about how many games run.
 
