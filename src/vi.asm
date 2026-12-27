@@ -143,9 +143,8 @@ lab_not_ready:
   jr k1
   ls_gp(ld t0, exception_regs + t0*8)
 
-// Spinning on DPC_STATUS (from the CPU, at least) seems to reliably hang
-// the RDP, or something, so keep we'll track of whether something is
-// running ourselves, via the DP interrupt.
+// The DP interrupt tells whether something is running. BUSY in DPC_STATUS goes off too early,
+// see rdp_start.asm.
 
 // a2: idx
 WaitForDlist:
@@ -171,24 +170,9 @@ scope QueueDlist: {
   nop
 
 // Nothing running yet, start this one immediately.
-// TODO does this need to check for busy/valid?
-  lui k0, DPC_BASE
-  //lli v1, SET_FRZ
-  //sw v1, DPC_STATUS (k0)
-
-  sw a0, DPC_START (k0)
-  sw a1, DPC_END (k0)
+  j StartDlist
   ls_gp(sb a2, running_dlist_idx)
-
-  //lli v1, CLR_FRZ
-  //sw v1, DPC_STATUS (k0)
-  //lw r0, DPC_STATUS (k0)
-
-  //sw a0, DPC_START (k0)
-  //sw a1, DPC_END (k0)
-
-  j done
-  lli v1, 1
+  fill 4 * 4                        // the code below is faster at this place
 
 +
 // Already running a dlist, queue this one if the slot is open
@@ -273,22 +257,9 @@ lab_no_picture:
 found:
   ls_gp(sb t1, running_dlist_idx)
 // Run it
-  lui t1, DPC_BASE
-  //lli t0, SET_FRZ
-  //sw t0, DPC_STATUS (t1)
+  j StartNextDlist
   lw t0, dlists + 4 - gp_base (k0)
-  sw t2, DPC_START (t1)
-  sw t0, DPC_END (t1)
-
-  //lli k0, CLR_FRZ
-  //sw k0, DPC_STATUS (t1)
-  //lw r0, DPC_STATUS (t1)
-
-  //sw t2, DPC_START (t1)
-  //sw t0, DPC_END (t1)
-
-  j done
-  nop
+  fill 4 * 4
 +
   addi k0, 8
   bne t1, t0,-
@@ -540,9 +511,9 @@ Render:
   ls_gp(ld t0, TextStaticDlist.SyncFull)
   addi a3, 8
   sd t0, -8(a3)
-// write another NOP
-  sd r0, 0(a3)
-  addi a3, 8
+// Nothing may follow it, that can hang the RDP
+  nop
+  nop
 
 // run RDP
   la a0, text_dlist
