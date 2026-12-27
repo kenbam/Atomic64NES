@@ -29,6 +29,7 @@ Init:
 Write:
 // cpu_t0: data
 // cpu_t1: address (unused)
+  catch_up()
 
 // TODO save the bank for save states
   sll t0, cpu_t0, chrrom_page_shift

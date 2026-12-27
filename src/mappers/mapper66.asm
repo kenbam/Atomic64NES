@@ -34,6 +34,7 @@ Init:
 Write:
 // cpu_t0: data
 // cpu_t1: address (unused)
+  catch_up()
 
 // TODO save for save state
 

@@ -100,6 +100,7 @@ WriteCommand:
   ls_gp(sb t0, sunsoft_command)
 
 WriteParameter:
+  catch_up()
   ls_gp(lbu t0, sunsoft_command)
 // delay slot?
   sll t1, t0, 2

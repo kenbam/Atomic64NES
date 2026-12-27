@@ -144,6 +144,7 @@ WritePRG1:
   lli a0, 0
 
 WritePRG2:
+  catch_up()
 // TODO update banks if this enabled/disabled CHR-RAM
   ls_gp(sb cpu_t0, namco163_e800)
   andi a1, cpu_t0, 0b11'1111
@@ -178,6 +179,7 @@ SetPRGBank:
 WriteCHRSelect:
 // cpu_t0: value
 // cpu_t1: address
+  catch_up()
   srl t1, cpu_t1, 11
 
   subi t1, 0x10
@@ -214,6 +216,7 @@ WriteCHRSelect:
 WriteNTSelect:
 // cpu_t0: value
 // cpu_t1: address
+  catch_up()
   andi t2, cpu_t0, 1 // bit 0 indicates which NT
   sll t2, 10 // 1K, NT size
   la_gp(t0, ppu_ram)

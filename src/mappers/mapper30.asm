@@ -16,6 +16,7 @@ Init:
   addi sp, -8
 
 Write:
+  catch_up()
   addi sp, 8
   sw ra, -8 (sp)
 

@@ -98,6 +98,7 @@ Init:
 Write:
 // cpu_t0: value
 // cpu_t1: address
+  catch_up()
   srl t0, cpu_t1, 12
   subi t0, 0xa
   sll t1, t0, 2
@@ -135,7 +136,6 @@ mirroring:
 
 chrrom_fd_0:
 chrrom_fe_0:
-// TODO PPU catchup?
 
 // Tail call
   ls_gp(lhu t4, mapper9_latch0)
@@ -144,7 +144,6 @@ chrrom_fe_0:
 
 chrrom_fd_1:
 chrrom_fe_1:
-// TODO PPU catchup?
   jr ra
   nop
 

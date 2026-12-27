@@ -4,6 +4,11 @@
 constant prg8_shift(13)
 constant chr1_shift(10)
 
+WriteCaughtUp:
+  catch_up()
+  j Write
+  nop
+
 // Cartridge RAM at $6000, the first two and the last two 8K banks, the first 8K of CHR
 InitBanks:
   addi sp, 16
@@ -25,7 +30,7 @@ InitBanks:
   nop
 
   ls_gp(lw t0, banks_vaddr)
-  la_gp(t1, Write)
+  la_gp(t1, WriteCaughtUp)
   addi t0, -0x6000
   lli t2, 0
   lli t3, 0x80

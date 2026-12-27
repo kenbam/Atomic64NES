@@ -25,10 +25,23 @@ Init:
   j WriteHigh
   lli cpu_t0, 0
 
+// Bit 4 of $9000-$9FFF selects the nametable on the board of Fire Hawk. Others write there too,
+// so only registers of that range count.
 WriteLow:
-// TODO, single-screen mirroring for Fire Hawk
+  andi t0, cpu_t1, 0b0111'0000'0000'0000
+  addi t0, -0x1000
+  beqz t0,+
+  nop
   jr ra
   nop
++
+  catch_up()
+  andi a0, cpu_t0, 0b1'0000
+  la_gp(t0, ppu_ram)
+  sll a0, 10-4
+// Tail call
+  j SingleScreenMirroring
+  add a0, t0
 
 WriteHigh:
   ls_gp(sb cpu_t0, uxrom_prgrom_bank)

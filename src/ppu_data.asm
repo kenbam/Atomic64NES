@@ -125,3 +125,17 @@ scope {#} {
 no_tick:
 }
 }
+
+// Mapper handlers use this before they change banks or nametables, so that the part of the line
+// that is already on the screen gets fetched with the old ones. cpu_t0-cpu_t2 stay the same.
+// Not from code that runs inside of the fetch, and only while ra is the way back to the CPU.
+macro catch_up() {
+  lw t0, ppu_catchup_cb (r0)
+  beqz t0, {#}done
+  nop
+  sw ra, cpu_rw_handler_ra (r0)
+  jalr t0
+  nop
+  lw ra, cpu_rw_handler_ra (r0)
+{#}done:
+}

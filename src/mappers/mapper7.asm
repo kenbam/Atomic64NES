@@ -42,6 +42,7 @@ Init:
 Write:
 // cpu_t0: data
 // cpu_t1: address (unused)
+  catch_up()
   addi sp, 8
   sw ra, -8(sp)
 

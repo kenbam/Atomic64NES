@@ -4,6 +4,7 @@ scope MapperLatches: {
 constant latch(board_regs)
 constant previous(board_regs + 1)
 constant outer_bank(board_regs + 2)
+constant handler(board_regs + 4)
 
 // Where the register is
 constant at_8000(0)
@@ -70,6 +71,8 @@ Init:
   lhu a3, 2 (a2)
 
   lw t0, 4 (a2)
+  ls_gp(sw t0, handler)
+  la_gp(t0, WriteLatch)
   lli t1, 0
   andi t3, a3, at_6000
   beqz t3,+
@@ -133,6 +136,12 @@ bank_at_c000:
 
 Write:
   jr ra
+  nop
+
+WriteLatch:
+  catch_up()
+  ls_gp(lw t0, handler)
+  jr t0
   nop
 
 // {to} = {bits} bits of cpu_t0 from {first} on

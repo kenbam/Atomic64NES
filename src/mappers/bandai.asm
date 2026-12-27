@@ -21,7 +21,7 @@ Init:
   addi t0, -153
   beqz t0, registers_done   // RAM at $6000
 
-  la_gp(t0, Write)
+  la_gp(t0, WriteCaughtUp)
   la_gp(t1, Read)
   lli t2, 0
   lli t3, 0x20
