@@ -1,6 +1,8 @@
 // TODO This is only used on ROM load so could be swapped out.
 
-constant max_rom_size(0x10'0000)
+constant small_rom_size(0x10'0000)      // up to this in the second MB
+constant expansion_rom(0x8040'0000)     // larger ones need the Expansion Pak
+constant os_mem_size(0x8000'0318)       // written by the boot code
 constant prgrom_page_shift(14)  // 16K
 constant chrrom_page_shift(13)  // 8K
 
@@ -110,8 +112,38 @@ if {defined NTSC_NES} {
 
 after_nes2:
 
+  ls_gp(lbu t0, prgrom_page_count)
+  ls_gp(lbu t1, chrrom_page_count)
+  sll t0, prgrom_page_shift
+  sll t1, chrrom_page_shift
+  addu t0, t1
+  ls_gp(sw t0, rom_size)
+  la t1, small_rom_size
+  sltu t1, t0
+  la t2, nes_rom
+  beqz t1, rom_fits
+  lui t3, expansion_rom >> 16
+  lui t1, os_mem_size >> 16
+  lw t1, os_mem_size & 0xffff (t1)
+  lui t2, 0x80'0000 >> 16
+  sltu t1, t2
+  lui t2, 0x40'0000 >> 16
+  sltu t2, t0
+  or t1, t2
+  beqz t1, rom_fits
+  move t2, t3
+
+  jal PrintStr0
+  la_gp(a0, rom_too_large)
+  j DisplayDebugAndHalt
+  nop
+rom_fits:
+  ls_gp(sw t2, rom_base)
+
 // Save start of PRG ROM (physical, for TLB)
-  la t0, nes_rom & 0x1fff'ffff
+  lui t0, 0x1fff
+  ori t0, 0xffff
+  and t0, t2
   ls_gp(sw t0, prgrom_start_phys)
 
 // Save last page of PRG ROM
@@ -122,7 +154,9 @@ after_nes2:
   ls_gp(sw t0, prgrom_last_page_phys)
 
 // Save start of CHR ROM
-  la t0, (nes_rom & 0x7f'ffff) + tlb_ro_rdram
+  ls_gp(lw t0, prgrom_start_phys)
+  lui t2, tlb_ro_rdram >> 16
+  add t0, t2
   add t0, t1
 
 // Init address masks
@@ -396,21 +430,19 @@ mapper_ok:
 
 // Invalidate data cache
 // TODO it'd be much faster to just index invalidate all of dcache
-  la t2, nes_rom
-  la t1, max_rom_size / DCACHE_LINE
+  ls_gp(lw t2, rom_base)
+  ls_gp(lw t1, rom_size)
+  srl t1, 4
 -;cache data_hit_invalidate, 0(t2)
   addi t1, -1
   bnez t1,-
   addi t2, DCACHE_LINE
 
-// Read largest possible ROM
-// TODO use actual size from mapper
 // TODO layout to avoid cache aliasing with hot data
   ls_gp(lw a0, nes_rom_cart_addr)
-  la a1, nes_rom
-  la a2, max_rom_size
+  ls_gp(lw a1, rom_base)
   jal PI.ReadSync
-  nop
+  ls_gp(lw a2, rom_size)
 
 // Load persistent memory
   ls_gp(lbu t0, flags6)
@@ -636,6 +668,8 @@ flags7:; db 0
 align_dcache()
 
 nes_rom_cart_addr:; dw 0
+rom_base:; dw 0
+rom_size:; dw 0
 prgrom_start_phys:; dw 0
 prgrom_last_page_phys:; dw 0
 chrrom_start:; dw 0
@@ -655,6 +689,8 @@ iNES:
   db "NES",0x1a
 missing_header:
   db "NES header not found\n",0
+rom_too_large:
+  db "Games over 1 MB need the Expansion Pak,\nand 4 MB is the limit.\n",0
 unsupported_mapper:
   db "Unsupported mapper: ",0
 
