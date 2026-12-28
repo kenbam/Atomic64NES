@@ -37,6 +37,7 @@ memory(debug_buffer, alone, debug_buffer, debug_buffer_size)
 // Buffers above the first MB
 memory(nes_rom, alone, nes_rom, 0x10'0000)
 memory(framebuffer0, alone, framebuffer0, width * height * 2)
+memory(trace_record, alone, trace_step, 0x20)         // only test builds use it
 memory(framebuffer1, alone, framebuffer1, width * height * 2)
 memory(audiobuffer, alone, audiobuffer, two_end - audiobuffer)
 memory(rgb_palette0, alone, rgb_palette0, (three_end & 0x1fff'ffff) - (rgb_palette0 & 0x1fff'ffff))

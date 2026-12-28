@@ -294,13 +294,17 @@ high_interrupts:
 
 if {defined TRAP_HANG} {
 timer_interrupt:
+  la k0, diag_saved
+  mfc0 k1, Count
+  sw k1, 0 (k0)
+  mfc0 k1, EPC
+  sw k1, 4 (k0)
+  sw ra, 8 (k0)
   jal PrintHeaderInfo
   nop
 
-  jal PrintStr0
-  la_gp(a0, hang_msg)
-
-  j exception_print2
+  la t0, DiagScreen
+  jr t0
   nop
 }
 
@@ -588,6 +592,7 @@ if 1 == 1 {
 }
 
 }
+exception_show:
   mtc0 r0, WatchLo
   mtc0 r0, WatchHi
 
@@ -596,6 +601,14 @@ if 1 == 1 {
 
   la t0, framebuffer0
   ls_gp(sw t0, active_framebuffer)
+
+// Nothing of the game under the text
+  la t1, width*height*2
+-
+  sd r0, 0 (t0)
+  addi t1, -8
+  bnez t1,-
+  addi t0, 8
 
   la a0, framebuffer0 + (16*width+22)*2
   jal VI.PrintDebugToScreen

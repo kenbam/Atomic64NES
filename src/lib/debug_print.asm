@@ -178,6 +178,12 @@ NewlineAndFlushDebug:
   jr a1
   nop
 
+if {defined TEST_AT} || {defined TRACE} {
+// The test ROM never writes to the cartridge, so nothing goes to the IS-Viewer
+FlushDebug:
+  j ResetDebug
+  nop
+} else {
 scope FlushDebug: {
   constant in(t0)
   constant in_len(t1)
@@ -204,6 +210,7 @@ loop:
   lui   out, ISV_BASE
   jr ra
   sw    in_len, ISV_DBG_LEN(out)
+}
 }
 
 ResetDebug:
