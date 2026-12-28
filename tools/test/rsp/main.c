@@ -264,7 +264,7 @@ void main(void){
   REG(0xa0000300+0x5c)=0x4e455354;
   WAIT(REG(0xa4600010)&3);
   REG(0xa4600000)=0x400;REG(0xa4600004)=0x10001000;REG(0xa460000c)=0xfffff;
-  WAIT(REG(0xa4600010)&3);
+  for(int i=0;i<20&&REG(0xa4600010)&3;i++)WAIT(REG(0xa4600010)&3);   // about 200 ms, longer than one WAIT
   for(u32 a=0x80000000;a<0x80002000;a+=16)asm volatile(".set push\n.set mips3\ncache 1,0(%0)\n.set pop"::"r"(a));
   for(u32 a=0x80000000;a<0x80004000;a+=32)asm volatile(".set push\n.set mips3\ncache 0,0(%0)\n.set pop"::"r"(a));
   ((void(*)(void))0x80000400)();
