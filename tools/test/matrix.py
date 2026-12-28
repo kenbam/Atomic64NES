@@ -5,6 +5,7 @@ LIST has one test per line: file, region (ntsc or pal), frames, way to read the 
 Ways: auto (status byte at $6000, or words on the screen), look (only a picture and its hash),
 reset (auto, and the reset button is pressed twice).
 A fifth field is the hash of the right picture, for tests without a result of their own. They get "same" or "other".
+Without a picture, or with a lab build, whose pictures have another hash, they get "UNCHECKED".
 A picture goes in after emulab found the same one in a reference emulator, frame by frame.
 Writes OUT_DIR/matrix.txt, one line per test, and a folder per test with log and picture.
 """
@@ -25,6 +26,7 @@ RAM = 0x800FE000                # $6000, one bank below the program ROM
 NAMES = symbols['ppu_ram'] & 0xFFFFFFFF
 DEBUG = symbols['debug_buffer'] & 0xFFFFFFFF
 RESET = symbols.get('reset_requested', 0) & 0xFFFFFFFF
+LAB = 'lab_mark' in symbols
 core = open(a.core, 'rb').read()
 
 def compose(nes, region, path):
@@ -113,7 +115,7 @@ def run(test):
         result = 'FAIL' if bad else 'pass' if good else 'LOOK'
         note = text[-100:]
     else: result, note = 'LOOK', text[-60:]
-    if right and result == 'LOOK': result = 'same' if picture == right else 'other'
+    if right and result == 'LOOK': result = 'UNCHECKED' if LAB or not picture else 'same' if picture == right else 'other'
     for f in (rom, out + '/menu.n64', out + '/audio.wav', out + '/profile.bin'):
         if os.path.exists(f): os.remove(f)
     line = f'{name}\t{region}\t{result}\t{picture}\t{note}'
@@ -133,3 +135,6 @@ passed = sum('\tpass\t' in x for x in lines)
 print(f'{passed} of {len(lines)} pass')
 stopped = [x.split('\t')[0] for x in lines if x.split('\t')[2] in ('CRASH', 'UNFINISHED')]
 if stopped: print('did not finish:', ', '.join(stopped))
+known = {x[0] for x in tests if x[4]}
+unchecked = [x.split('\t')[0] for x in lines if x.split('\t')[0] in known and x.split('\t')[2] not in ('same', 'other')]
+print(f'known pictures not checked: {len(unchecked)} of {len(known)}' + ''.join('\n  ' + x for x in unchecked))
