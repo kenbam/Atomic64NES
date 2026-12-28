@@ -24,6 +24,11 @@ if {defined TRACE} {
   trace_box(8, 224, 268, 8)
   trace_box(8, 16, 8, 208)
   trace_box(268, 16, 8, 208)
+// Blocks of the part before
+  move a2, a1
+  lli a1, 1
+  trace_box(24, 24, 112, 16)
+  move a1, a2
   andi a2, a0, 0xf
   la t0, 0xa020'0000 + (24*320+24)*2
 -
