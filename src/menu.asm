@@ -26,7 +26,8 @@ ProcessButtons:
   or t0, t3
   ls_gp(sh t0, prev_buttons)
 
-// L, R and Z show the page with the counters
+if {defined TRACE} {
+// L, R and Z end the game and show the page with the counters
   andi t2, t0, 0x2010
   xori t2, 0x2010
   bnez t2,+
@@ -35,6 +36,7 @@ ProcessButtons:
   jr t2
   nop
 +
+}
 
 // All released?
   bnez t0,+
