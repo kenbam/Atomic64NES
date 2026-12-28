@@ -211,6 +211,10 @@ BeatStart:
   la t2, beat_mark
   jal beat_word
   lli t3, 0
+// The results of the job before stay in the cartridge, and TraceBeat would take them for its own
+  lui t2, beat_block >> 16
+  jal beat_word
+  lli t3, 0
   jr a0
   nop
 
