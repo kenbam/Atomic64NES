@@ -32,6 +32,9 @@ Init:
   lli t1, -1
   ls_gp(sb t1, running_dlist_idx)
 
+  la t1, trace_waited
+  sw r0, 0 (t1)
+
 // Clear pending interrupts
   sw r0, VI_V_CURRENT_LINE(t0)
 
@@ -106,11 +109,17 @@ ShowFramebuffer0:
 VI_Interrupt:
   ls_gp(sd t0, exception_regs + t0*8)
 
-if {defined TRACE} {
-// Without a new picture for 2 seconds the page for a hang comes, also when the tasks still run
+if {defined TRAP_HANG} {
+// Without a new picture for 2 seconds the page for a hang comes, also when the tasks still run.
+// Not before the first picture, except in a test build, and not while trace_waited is negative.
   ls_gp(sd t1, exception_regs + t1*8)
   la k0, trace_step
+  lw t1, trace_waited - trace_step (k0)
+  bltz t1, no_picture_check
   ls_gp(lw t0, frames_finished)
+if !{defined TRACE} {
+  beqz t0, no_picture_check
+}
   lw t1, trace_pictures - trace_step (k0)
   sw t0, trace_pictures - trace_step (k0)
   beq t0, t1,+
@@ -121,6 +130,7 @@ if {defined TRACE} {
   sw t1, trace_waited - trace_step (k0)
   addi t1, -trace_limit
   bgez t1, trace_no_picture
+no_picture_check:
   ls_gp(ld t1, exception_regs + t1*8)
 }
 
@@ -188,7 +198,7 @@ lab_not_ready:
 // see rdp_start.asm.
 
 // a2: idx
-if {defined TRACE} {
+if {defined TRAP_HANG} {
 trace_no_picture:
   j timer_interrupt
   nop

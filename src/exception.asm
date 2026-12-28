@@ -78,6 +78,10 @@ if {defined TRAP_HANG} {
 // Load status without timer interrupt enabled
   la t0, {INITIAL_STATUS}^(1<<(8+TIMER_INT))
   mtc0 t0, Status
+// Nor the check for new pictures
+  la t1, trace_waited
+  lui t0, 0x8000
+  sw t0, 0 (t1)
 }
   jr ra
   nop
