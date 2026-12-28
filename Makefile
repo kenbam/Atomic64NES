@@ -36,6 +36,14 @@ ifdef BEAT
 TEST_DEFINES+= -d 'BEAT=$(BEAT)'
 LAB_DEFINES+= -d 'BEAT=$(BEAT)'
 endif
+ifdef BEAT_END
+TEST_DEFINES+= -d 'BEAT_END=$(BEAT_END)'
+LAB_DEFINES+= -d 'BEAT_END=$(BEAT_END)'
+endif
+# TEST_PLAY=1 plays Thwaite without a controller
+ifdef TEST_PLAY
+LAB_DEFINES+= -d 'TEST_PLAY=1'
+endif
 ifdef TEST_AT
 TEST_DEFINES+= -d 'TEST_AT=$(TEST_AT)'
 LAB_DEFINES+= -d 'TEST_AT=$(TEST_AT)'

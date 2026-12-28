@@ -125,6 +125,10 @@ constant beat_size(0x200 + beat_picture)
 // The words of the heartbeat, then the picture on the screen
   jal BeatWriteTo
   addi t2, 0x100 - 13*4
+  la t0, trace_tlb_misses
+  la t2, beat_block + 0x140
+  jal beat_copy
+  lli t4, 36
   lui t0, VI_BASE
   lw t0, VI_ORIGIN (t0)
   lui t1, 0xa000

@@ -9,6 +9,15 @@ if !{defined LAB} {
 global define TRAP_HANG(100'000'000)  // the lab needs Count for itself
 }
 
+// A test build runs {handler} through {traced}, which shows it, see trace_page.asm
+macro handler_address(handler, traced) {
+if {defined TRACE} {
+  la k0, {traced}
+} else {
+  la k0, {handler}
+}
+}
+
 InitExceptions:
 // Disable interrupts
   mtc0 r0, Status
@@ -188,7 +197,7 @@ mips_interrupt_check:
   lli k1, CLR_INT
   sw k1, SP_STATUS (k0)
 
-  la k0, RSP.SP_Interrupt
+  handler_address(RSP.SP_Interrupt, PaintSP)
   jalr k1, k0
   nop
 
@@ -203,7 +212,7 @@ mips_interrupt_check:
   lui k0, AI_BASE
   sw r0, AI_STATUS (k0)
 
-  la k0, AI.Interrupt
+  handler_address(AI.Interrupt, PaintAI)
   jalr k1, k0
   nop
 
@@ -218,7 +227,7 @@ mips_interrupt_check:
   lui k0, SI_BASE
   sw r0, SI_STATUS (k0)
 
-  la k0, SI.Interrupt
+  handler_address(SI.Interrupt, PaintSI)
   jalr k1, k0
   nop
 
@@ -249,7 +258,7 @@ high_interrupts:
   lui k0, VI_BASE
   sw r0, VI_V_CURRENT_LINE(k0)
 
-  la k0, VI.VI_Interrupt
+  handler_address(VI.VI_Interrupt, PaintVI)
   jalr k1, k0
   nop
 
@@ -281,7 +290,7 @@ high_interrupts:
   lli k1, MI_CLEAR_DP_INT
   sw k1, MI_INIT_MODE(k0)
 
-  la k0, VI.DP_Interrupt
+  handler_address(VI.DP_Interrupt, PaintDP)
   jalr k1, k0
   nop
 
@@ -300,6 +309,10 @@ timer_interrupt:
   mfc0 k1, EPC
   sw k1, 4 (k0)
   sw ra, 8 (k0)
+if {defined TRACE} {
+  jal PageStart
+  nop
+}
   jal PrintHeaderInfo
   nop
 
@@ -378,6 +391,11 @@ scope TLBMiss {
   la a0, opcode_fetch_lbu
   bne t0, a0, unhandled_exception
   nop
+if {defined TRACE} {
+  j TLBTraced
+  nop
+tlb_traced:
+}
 
   //get_pc(a1)
   lw a1, cpu_mpc_base (r0)
@@ -392,6 +410,12 @@ scope TLBMiss {
   ls_gp(ld a1, exception_regs + a1*8)
   ls_gp(ld ra, exception_regs + ra*8)
 
+if {defined TRACE} {
+  la k1, tlb_done
+  j PaintNone
+  nop
+tlb_done:
+}
   eret
 }
 
@@ -418,7 +442,7 @@ not_tlb_miss:
   ls_gp(ld t1, exception_regs + t1*8)
   ls_gp(ld t2, exception_regs + t2*8)
 
-  la k0, VI.QueueDlist
+  handler_address(VI.QueueDlist, PaintCall)
   jalr k1, k0
   nop
 
@@ -426,6 +450,10 @@ not_tlb_miss:
 not_syscall:
 
 unhandled_exception:
+if {defined TRACE} {
+  jal PageStart
+  nop
+}
   jal PrintHeaderInfo
   nop
 
@@ -438,6 +466,10 @@ unhandled_exception:
   move a0, k1
 
 exception_print2:
+if {defined TRACE} {
+  jal PageText
+  nop
+}
   la_hi(a0, exception_msg2)
   jal PrintStr0
   la_lo(a0, exception_msg2)
@@ -612,7 +644,15 @@ exception_show:
 
   la a0, framebuffer0 + (16*width+22)*2
   jal VI.PrintDebugToScreen
+if {defined TRACE} {
+  lli a1, 31
+} else {
   lli a1, 30
+}
+if {defined TRACE} {
+  jal PageBorder
+  lli a1, 0xffff
+}
 
   jal NewlineAndFlushDebug
   nop

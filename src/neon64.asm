@@ -105,6 +105,15 @@ if {defined LAB} {
   jal InitDebug
   nop
   trace(0x24)
+if {defined TRACE} {
+  la t0, trace_tlb_misses
+  lli t1, 0xc0
+-
+  sw r0, 0 (t0)
+  addi t1, -4
+  bnez t1,-
+  addi t0, 4
+}
 
   jal LoadSaveCode
   nop
@@ -393,6 +402,7 @@ include "bg_off.asm"
 include "line_end.asm"
 include "rdp_start.asm"
 include "diag.asm"
+include "trace_page.asm"
 include "license.asm"
 end_overlay()
 pullvar base

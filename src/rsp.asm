@@ -110,7 +110,11 @@ if 1 != 1 {
   andi t0, RSP_SG7|RSP_HLT
   xori t0, RSP_SG7
 // Idle, but not halted yet. A start would be lost now
+if {defined TRACE} {
+  beqz t0, run_wait
+} else {
   beqz t0,-
+}
   andi t0, RSP_SG7
   bnez t0,+
   lli t0, CLR_HLT|CLR_BRK|SET_IOB
@@ -118,6 +122,11 @@ if 1 != 1 {
 +
   jr ra
   nop
+if {defined TRACE} {
+run_wait:
+  j RunWait
+  nop
+}
 
 SP_Interrupt:
 if {defined LOG_SP_INT} {

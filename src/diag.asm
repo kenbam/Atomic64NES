@@ -10,6 +10,14 @@ DiagScreen:
   jal PrintStr0
   la_gp(a0, hang_msg)
 +
+if {defined TRACE} {
+  jal PageText
+  nop
+  la t0, trace_reason
+  lw a0, 0 (t0)
+  bnez a0, diag_reason
+  nop
+}
 // The name of the wait loop
   la t0, diag_saved
   lw t1, 4 (t0)
@@ -26,8 +34,14 @@ diag_next:
   j -
   addi t0, 12
 +
-  jal PrintStr0
   lw a0, 8 (t0)
+diag_reason:
+  jal PrintStr0
+  nop
+if {defined TRACE} {
+  jal PageText
+  nop
+}
 
 // Stop the RSP, then its PC is right, and let it write its registers to the end of its data memory
   lui t0, SP_BASE
@@ -126,6 +140,15 @@ diag_next:
 // Text with a 1 in place of each number
   la s8, diag_text
   la v1, diag_values
+if {defined TRACE} {
+  la t0, trace_reason
+  lw t0, 0 (t0)
+  beqz t0,+
+  nop
+  la s8, diag_dead_text
+  la v1, diag_dead_values
++
+}
 diag_loop:
   lbu t0, 0 (s8)
   beqz t0, diag_done
@@ -140,6 +163,16 @@ diag_loop:
   j diag_loop
   nop
 diag_char:
+if {defined TRACE} {
+// Line by line: when the page stops, it shows how far it came
+  lli t1, 0xa
+  bne t0, t1,+
+  nop
+  jal PageText
+  nop
+  lli t0, 0xa
++
+}
   ls_gp(lw t1, debug_buffer_cursor)
   sb t0, 0 (t1)
   addi t1, 1
@@ -172,10 +205,21 @@ diag_values:
   dw diag_saved + 20, diag_saved + 24, diag_saved + 32 + dmem_alist_seq - dmem_bss, diag_saved + 32 + dmem_guard_late - dmem_bss, diag_saved + 32 + dmem_guard_again - dmem_bss
   dw diag_saved + 32 + dmem_guard_lost - dmem_bss, diag_saved + 32 + dmem_guard_zero - dmem_bss, diag_saved + 32 + dmem_guard_most - dmem_bss, diag_saved + 32 + dmem_guard_word - dmem_bss
   dw diag_saved + 32 + dmem_conv_buf_read - dmem_bss, diag_saved + 32 + dmem_conv_buf_write - dmem_bss, diag_saved + 32 + dmem_alist_read - dmem_bss, diag_saved + 32 + dmem_alist_write - dmem_bss
-  dw diag_saved + 32 + dmem_alist_entry - dmem_bss, diag_ram, diag_ram + 4
+  dw diag_ram, diag_ram + 4, diag_saved + 32 + dmem_alist_entry - dmem_bss
   dw trace_dmem, 0xa440'0000, 0xa460'0010, 0xa430'0008, diag_mask, 0xa410'000c, 0xa450'000c
   dw 0xa400'0f80 + 8, 0xa400'0f80 + 12, 0xa400'0f80 + 16, 0xa400'0f80 + 20
   dw 0xa400'0f80 + 80, 0xa400'0f80 + 84
+diag_wait_values:
+  dw trace_waits, trace_waits + 0x20, trace_waits + 4, trace_waits + 0x24, trace_waits + 8, trace_waits + 0x28
+  dw trace_waits + 12, trace_waits + 0x2c, trace_waits + 16, trace_waits + 0x30
+diag_dead_values:
+  dw diag_saved + 4, diag_saved, frames_finished
+  dw trace_dead, trace_dead + 4, trace_dead + 48, trace_dead + 8, trace_dead + 12
+  dw trace_dead + 32, trace_dead + 36, trace_dead + 40, trace_dead + 44
+  dw trace_dead + 16, trace_dead + 20, trace_dead + 24, trace_dead + 28
+  dw diag_saved + 20, diag_saved + 24, trace_tlb_misses, 0xa430'0008, 0xa410'000c, 0xa450'000c
+  dw trace_waits, trace_waits + 0x20, trace_waits + 4, trace_waits + 0x24, trace_waits + 8, trace_waits + 0x28
+  dw trace_waits + 12, trace_waits + 0x2c, trace_waits + 16, trace_waits + 0x30
 diag_n0:; db "COUNTERS, NO HANG",0
 diag_n1:; db "\nWAIT 1: QUEUE A LIST",0
 diag_n2:; db "\nWAIT 2: OLD LIST DONE",0
@@ -187,10 +231,19 @@ diag_n7:; db "\nWAIT 7: SAVE CODE",0
 diag_n8:; db "\nWAIT 8: OTHER",0
 diag_text:
   db "\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nPC ",1," SAME ",1
-  db "\nENTRIES ",1,"\n      LATE ",1,"\n     AGAIN ",1,"\n      LOST ",1,"\n      ZERO ",1,"\n     TRIES ",1,"\n      WORD ",1
-  db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nRAM ",1," ",1
-  db "\nDMEM ",1,"\nVI ",1," PI ",1,"\nMI ",1," ",1
-  db "\nDP ",1," AI ",1,"\n",1,1,1,"\n",1,1,1,0
+  db "\nENTRIES ",1,"\nLATE ",1," AGAIN ",1,"\nLOST ",1," ZERO ",1,"\nTRIES ",1," WORD ",1
+  db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nRAM ",1," ",1
+  db "\nENTRY ",1," DMEM ",1,"\nVI ",1," PI ",1,"\nMI ",1," ",1
+  db "\nDP ",1," AI ",1,"\n",1,1,1,"\n",1,1,1
+macro diag_wait_text() {
+  db "\nWAITS ",1," OFF ",1,"\n  1US ",1," ",1,"\n 10US ",1," ",1,"\n100US ",1," ",1,"\nMOST  ",1," ",1,0
+}
+  diag_wait_text()
+diag_dead_text:
+  db "\nAT ",1," C ",1,"\nPIC ",1,"\nSP FIRST ",1,"\n   LAST  ",1," ",1,"\nFULL ",1," BUSY ",1
+  db "\nPC ",1,"\nLOW ",1," HIGH ",1,"\nTASK CHANGES ",1,"\nTASK ",1," RA ",1,"\nIDLE ",1," VEC ",1
+  db "\nHALT ",1," SAME ",1,"\nTLB ",1," MI ",1,"\nDP ",1," AI ",1
+  diag_wait_text()
 align(4)
 
 // L, R and Z: wait here until the check for a hang shows the page

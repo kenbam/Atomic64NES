@@ -262,6 +262,11 @@ Process:
 +
   ls_gp(sb t0, joy_present + 1)
 
+if {defined TEST_PLAY} {
+  j TestPlay
+  nop
+test_played:
+}
   beqz t4,+
   move a0, t2
 
