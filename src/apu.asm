@@ -41,6 +41,7 @@ apu_enable:; db 0
 apu_irqs:; db 0
 apu_dmc_load:; db 0
 apu_dmc_sample_buffer_full:; db 0
+apu_dmc_last_byte:; db 0      // what the last DMA for the sample channel left on the bus
 
 constant apu_dmc_buffer_size(10)
 apu_dmc_buffer:; fill apu_dmc_buffer_size
@@ -619,6 +620,7 @@ dmc_read_from_register:
 +
 
   lbu t0, 0 (t2)
+  ls_gp(sb t0, apu_dmc_last_byte)
   ls_gp(lbu t1, apu_dmc_buffer_count)
   addi t2, t1, 1
   subi t3, t2, apu_dmc_buffer_size
