@@ -12,31 +12,29 @@ constant moved(0x8007'f2a0)       // the same after the moves
 constant starts(0x8007'f300)      // first pixel of each part and the end of the line, 16 bits
 constant amounts(0x8007'f320)     // fine scroll of each part
 constant max_changes(8)
-constant write_delay(9)           // pixels, measured against MesenCE
 
 // The CPU writes the fine scroll t1. If a line gets fetched, that is done up to this time.
 // clobbers t0-t4
 Write:
-  lw t0, ppu_catchup_cb (r0)
   lbu t2, ppu_fine_x_scroll (r0)
-  beqz t0, write_done
   sb t1, ppu_fine_x_scroll (r0)
   bne t1, t2, change
-  nop
+  ld t0, target_cycle (r0)
 write_done:
   jr ra
   nop
 change:
-  ld t0, target_cycle (r0)
   ls_gp(ld t2, ppu_catchup_current_cycle)
   dadd t0, cycle_balance
   dsub t0, t2             // 0 or less, the fetch may be ahead
+  daddi t2, t0, -3 * tile_pixels * ppu_div
+  bgez t2, write_done     // the last tile is long fetched
   lli t2, ppu_div
   div t0, t2
   lli t3, bg_fetch_tiles-2
   sub t3, ppu_t2
   sll t3, 3
-  addi t3, write_delay - bg_prefetch_pixels
+  addi t3, -bg_prefetch_pixels
   mflo t0
   add t0, t3              // pixel on the line
   bgtz t0,+

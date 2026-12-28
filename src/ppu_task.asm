@@ -883,7 +883,6 @@ bg_fetch_yield:
   dadd t2, t1
   ls_gp(sd t2, ppu_catchup_current_cycle)
 
--
   ls_gp(lw ra, ppu_catchup_ra)
 
 // update vaddr
@@ -900,8 +899,7 @@ bg_fetch_yield:
   or ppu_vaddr, t1
 
 bg_fetch_finish:
-  sub t0, t9, ppu_t2
-  j -
+  j bg_fetch_yield
   sw r0, ppu_catchup_cb (r0)
 
 if {defined PPU_MMC5} {
