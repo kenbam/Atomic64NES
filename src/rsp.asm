@@ -70,7 +70,8 @@ Init:
   nop
 
 // The Ucode has its own scheduler, but this will request priority for the given task.
-// a0 = task id
+// a0 = task id. Uses t0, t1, t2
+constant run_tries(100)
 RunPriority:
   sll t1, a0, 1
   addi t1, 10 // SET_SG0
@@ -94,14 +95,22 @@ if 1 != 1 {
   nop
 }
 
-// Only start from idle
+// Only start from idle. Interrupts can be off here, so the wait has a limit. Without a start the next
+// call tries again: each sound buffer brings one, and a task that waits for the RSP keeps calling.
   lui t1, SP_BASE
+  lli t2, run_tries
 -
   lw t0, SP_STATUS (t1)
   andi t0, RSP_SG7|RSP_HLT
   xori t0, RSP_SG7
 // Idle, but not halted yet. A start would be lost now
-  beqz t0,-
+  bnez t0, run_known
+  addi t2, -1
+  bnez t2,-
+  nop
+  jr ra
+  nop
+run_known:
   andi t0, RSP_SG7
   bnez t0,+
   lli t0, CLR_HLT|CLR_BRK|SET_IOB

@@ -7,9 +7,9 @@ scope FrameLoop: {
   beqz t0,+
   nop
 // It may have stopped just before the last lines came
+-
   jal RSP.Run
   nop
--
   ls_gp(lbu t0, rsp_interrupt_wait)
   bnez t0,-
   nop

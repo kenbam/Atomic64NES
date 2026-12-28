@@ -1104,10 +1104,9 @@ wait_for_alist:
   lli t0, 1
   ls_gp(sb t0, rsp_interrupt_wait)
 
+-
   jal RSP.Run
   nop
-
--
   ls_gp(lbu t0, rsp_interrupt_wait)
   bnez t0,-
   nop
