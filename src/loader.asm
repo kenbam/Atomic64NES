@@ -98,7 +98,7 @@ if {defined TRACE} {
   jal TraceVideo
   nop
 }
-if {defined BEAT} {
+if {defined BEAT} && !{defined TEST_AT} {
   jal BeatStart
   nop
 }

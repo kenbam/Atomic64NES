@@ -41,8 +41,15 @@ if {defined TRACE} {
   addi t0, t4, 28*2
 }
 if {defined BEAT} {
+if {defined TEST_AT} {
+// Not in the loader: the write waits for the cartridge, and that would hide how the test program left it
+  addi t1, a0, -0x21
+  bltz t1,+
+  nop
+}
   jal BeatWrite
   nop
++
 }
   jr a3
   nop
