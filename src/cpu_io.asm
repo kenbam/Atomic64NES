@@ -250,7 +250,7 @@ io_write_label(0x4014)
   stopped_here(t3, t4, a0)
   bnez t3,+
   nop
-  daddi cycle_balance, -2 * cpu_div // one DMA stops the CPU for both
+  daddi cycle_balance, -cpu_div // one DMA stops the CPU for both
 +
   ld t0, target_cycle (r0)
   lli t2, 513 * cpu_div
