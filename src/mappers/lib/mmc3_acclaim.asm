@@ -16,6 +16,10 @@ constant acclaim_edge(2)       // $2006 raised the line
 constant acclaim_mask(3)       // $2001 is about to change
 constant acclaim_flag(0x8000)  // in ppu_a12_mask
 
+// Both instructions have to be in the cache line that is written back and invalidated
+if (MMC3ScanlineCounter & (DCACHE_LINE-1)) > DCACHE_LINE - 8 {
+  error "MMC3ScanlineCounter is cut by the end of a cache line"
+}
 PatchAcclaim:
   ls_gp(lbu t0, flags7)
   ls_gp(lbu t1, nes_header + 8)
