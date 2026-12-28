@@ -118,7 +118,8 @@ Reg9:
   nop
   sw ra, cpu_rw_handler_ra (r0)
   jalr t2
-  nop
+  daddi cycle_balance, -tile_read_delay * ppu_div
+  daddi cycle_balance, tile_read_delay * ppu_div
 
   ls_gp(lbu t1, rambo_bank_select)
   lw ra, cpu_rw_handler_ra (r0)
@@ -139,7 +140,8 @@ Reg1:
   nop
   sw ra, cpu_rw_handler_ra (r0)
   jalr t2
-  nop
+  daddi cycle_balance, -tile_read_delay * ppu_div
+  daddi cycle_balance, tile_read_delay * ppu_div
 
   ls_gp(lbu t1, rambo_bank_select)
   lw ra, cpu_rw_handler_ra (r0)
@@ -183,7 +185,8 @@ Reg5:
   nop
   sw ra, cpu_rw_handler_ra (r0)
   jalr t2
-  nop
+  daddi cycle_balance, -tile_read_delay * ppu_div
+  daddi cycle_balance, tile_read_delay * ppu_div
 
   ls_gp(lbu t1, rambo_bank_select)
   lw ra, cpu_rw_handler_ra (r0)

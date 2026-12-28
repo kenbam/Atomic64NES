@@ -134,7 +134,7 @@ WriteX1:
   jr ra
   sb cpu_t0, 0 (t0)
 +
-  catch_up()
+  catch_up_tiles()
   andi a0, cpu_t1, 0xf
   addi t0, a0, -6
   bltz t0, WriteCHR

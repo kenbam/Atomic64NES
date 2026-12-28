@@ -98,7 +98,7 @@ Init:
 Write:
 // cpu_t0: value
 // cpu_t1: address
-  catch_up()
+  catch_up_tiles()
   srl t0, cpu_t1, 12
   subi t0, 0xa
   sll t1, t0, 2

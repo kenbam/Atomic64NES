@@ -5,7 +5,7 @@ constant prg8_shift(13)
 constant chr1_shift(10)
 
 WriteCaughtUp:
-  catch_up()
+  catch_up_tiles()
   j Write
   nop
 

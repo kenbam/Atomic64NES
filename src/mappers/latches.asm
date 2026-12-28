@@ -159,7 +159,7 @@ Write:
   nop
 
 WriteLatch:
-  catch_up()
+  catch_up_tiles()
   ls_gp(lw t0, handler)
   jr t0
   nop

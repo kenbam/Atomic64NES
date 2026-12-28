@@ -30,7 +30,7 @@ WriteOuter:
 SetOuter:
   addi sp, 8
   sw ra, -8 (sp)
-  catch_up()
+  catch_up_tiles()
   ls_gp(lhu t0, mapper_number)
   addi t1, t0, -37
   beqz t1, Outer37

@@ -342,7 +342,8 @@ macro mmc3_map_2k_chr(page_addr) {
     nop // delay slot?
     sw ra, cpu_rw_handler_ra (r0)
     jalr t1
-    nop
+    daddi cycle_balance, -tile_read_delay * ppu_div
+    daddi cycle_balance, tile_read_delay * ppu_div
     lw ra, cpu_rw_handler_ra (r0)
 +
 
@@ -406,7 +407,8 @@ macro mmc3_map_1k_chr(page_addr) {
     nop // delay slot?
     sw ra, cpu_rw_handler_ra (r0)
     jalr t1
-    nop
+    daddi cycle_balance, -tile_read_delay * ppu_div
+    daddi cycle_balance, tile_read_delay * ppu_div
     lw ra, cpu_rw_handler_ra (r0)
 +
 

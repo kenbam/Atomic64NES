@@ -30,7 +30,7 @@ Init:
   addi sp, -8
 
 Write:
-  catch_up()
+  catch_up_tiles()
   addi sp, 8
   sw ra, -8 (sp)
 

@@ -179,7 +179,7 @@ SetPRGBank:
 WriteCHRSelect:
 // cpu_t0: value
 // cpu_t1: address
-  catch_up()
+  catch_up_tiles()
   srl t1, cpu_t1, 11
 
   subi t1, 0x10

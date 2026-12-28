@@ -116,7 +116,7 @@ WriteIndexed:
 +
   addi sp, 8
   sw ra, -8 (sp)
-  catch_up()
+  catch_up_tiles()
   ls_gp(lbu t0, index)
   la_gp(t1, regs)
   addu t0, t1
@@ -327,7 +327,7 @@ macro reverse6(evaluate to, evaluate from) {
 WriteChip:
   addi sp, 8
   sw ra, -8 (sp)
-  catch_up()
+  catch_up_tiles()
   lw ra, -8 (sp)
   addi sp, -8
 

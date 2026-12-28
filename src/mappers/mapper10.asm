@@ -116,7 +116,8 @@ chrrom_fe_1:
   sw ra, cpu_rw_handler_ra (r0)
 // Catch up
   jalr t1
-  nop
+  daddi cycle_balance, -tile_read_delay * ppu_div
+  daddi cycle_balance, tile_read_delay * ppu_div
 
 // Recompute register address for store
   srl t0, cpu_t1, 12

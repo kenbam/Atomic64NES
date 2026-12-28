@@ -311,8 +311,17 @@ if {MMC1_VARIANT} == MMC1_SUROM {
 // Writes to regs besides 3 (0xe000, PRG bank) have the potential to affect rendering
   beq t2, t4,+
   nop
+  beqz t2, mirroring_changes
+  nop
+  daddi cycle_balance, -tile_read_delay * ppu_div
   jalr t1
   nop
+  j fetched
+  daddi cycle_balance, tile_read_delay * ppu_div
+mirroring_changes:
+  jalr t1
+  nop
+fetched:
 // restore
   srl t2, cpu_t1, 13
   andi t2, 0b11

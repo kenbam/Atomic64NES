@@ -197,9 +197,17 @@ if {defined LOG_MMC5} {
   lw t1, ppu_catchup_cb (r0)
   beqz t1,+
   nop
+// Banks of tiles start at $5120
+  sltiu t0, cpu_t1, 0x5120
+  addi t0, -1
+  andi t0, tile_read_delay * ppu_div
   sw ra, cpu_rw_handler_ra (r0)
   jalr t1
-  nop
+  dsub cycle_balance, t0
+  sltiu t0, cpu_t1, 0x5120
+  addi t0, -1
+  andi t0, tile_read_delay * ppu_div
+  dadd cycle_balance, t0
   lw ra, cpu_rw_handler_ra (r0)
 +
   addi a0, cpu_t1, -0x5120

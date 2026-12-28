@@ -142,3 +142,18 @@ macro catch_up() {
   lw ra, cpu_rw_handler_ra (r0)
 {#}done:
 }
+
+// The same for a change of the tiles. The PPU reads them in the second half of the 8 pixels that
+// a tile takes. A bank that comes this many pixels after the start still counts for it.
+constant tile_read_delay(5)
+macro catch_up_tiles() {
+  lw t0, ppu_catchup_cb (r0)
+  beqz t0, {#}done
+  nop
+  sw ra, cpu_rw_handler_ra (r0)
+  jalr t0
+  daddi cycle_balance, -tile_read_delay * ppu_div
+  daddi cycle_balance, tile_read_delay * ppu_div
+  lw ra, cpu_rw_handler_ra (r0)
+{#}done:
+}
