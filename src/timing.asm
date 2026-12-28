@@ -3,6 +3,9 @@ constant clock_rate(21'477'272)
 constant cpu_div(12)
 constant ppu_div(4)
 constant vblank_lines(20)
+// After power-on the picture starts at line 0, and the PPU's loop with the line before. The rest is the
+// difference between the starts of the CPU and the PPU. Measured against MesenCE.
+constant power_on_pixels(348)
 
 // CPU cycles from the reset of the frame counter to its steps
 constant apu_step_1(7457)
@@ -39,6 +42,9 @@ constant clock_rate(26'601'712)
 constant cpu_div(16)
 constant ppu_div(5)
 constant vblank_lines(70)
+// With 348 a program that writes during the picture would hit some lines a dot too late. With 347 the very
+// first vertical blank can show one CPU cycle late.
+constant power_on_pixels(347)
 
 constant apu_step_1(8313)
 constant apu_step_2(16627)
