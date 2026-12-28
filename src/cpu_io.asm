@@ -68,18 +68,19 @@ read_joy:
 joy_read_once:
   bnez t0,+
   srl cpu_t1, t1, 15
-// Simulate open bus, last read would have likely been the 0x40
-// as the high byte of LD? 0x4016: ?? 16 40.
-// Required for at least Mad Max.
-  ori cpu_t1, 0x40
-
   sll t1, 1
   ori t1, 1
   sh t1, joy_shift - gp_base (t2)
 +
-
+// The upper bits are what was last on the bus: the high byte of the address, as in ?? 16 40, or
+// the byte of the sample. Required for at least Mad Max.
+  bnez t3,+
+  lli t0, 0x40
+  ls_gp(lbu t0, apu_dmc_last_byte)
+  andi t0, 0b1110'0000
++
   j io_read_done
-  nop
+  or cpu_t1, t0
 
 not_read_4016:
   subi t0, cpu_t1, 0x4017
