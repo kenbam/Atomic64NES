@@ -1,4 +1,4 @@
-# The core at commit 88609ce, 227 test ROMs, one emulated N64 in the changed gopher64.
+# The core at commit b88dba4, 227 test ROMs, one emulated N64 in the changed gopher64.
 # 172 pass, 12 show the right picture (same), 7 fail, 1 crashes, 35 have to be looked at. Before this fork: 72 pass, see matrix-before.txt.
 # Three of the failures test other revisions of the MMC3 chip, so no core can pass all of them.
 # Columns: ROM, console, result, first 12 digits of the picture's SHA-1, last text.
@@ -54,7 +54,7 @@ branch_timing_tests/3.Forward_Branch.nes	ntsc	pass	ca6e2bc80812	FORWARD BRANCH T
 cpu_dummy_reads/cpu_dummy_reads.nes	ntsc	pass	cbf91a72012c	cpu_dummy_reads Passed
 cpu_dummy_writes/cpu_dummy_writes_oam.nes	ntsc	pass		his test can be used to see if the CPU in the emulator is built properly. [0;37m[0;37mTesting OAM. The screen will go blank for a moment now. [0;37mOK; [0;3
 cpu_dummy_writes/cpu_dummy_writes_ppumem.nes	ntsc	pass		 0[1;34m- 0[1;34m- 0[1;34m0[1;34m 0[1;34m- 0[1;34m- 0[1;34m- 0[1;34m- 0[1;34m0[1;34m [0;33m R1:[1;34m 0[1;34m- 0[1;34m- 0[1;34m0[1;34m 0[1;34m-
-cpu_exec_space/test_cpu_exec_space_apu.nes	ntsc	FAIL 2		[0;37mERROR [0;33mMysteriously Landed at $0434[0;37m Program flow did not follow the planned path, for a number of different possible reasons. [0;37m Failure
+cpu_exec_space/test_cpu_exec_space_apu.nes	ntsc	FAIL 2		[0;37mERROR [0;33mMysteriously Landed at $0735[0;37m Program flow did not follow the planned path, for a number of different possible reasons. [0;37m Failure
 cpu_exec_space/test_cpu_exec_space_ppuio.nes	ntsc	FAIL 16		e tested that an RTS instruction does a dummy read of the byte that immediately follows the instructions. [0;37m[1;34m[0;37m IRQ occurred uncalled Failed #16
 cpu_interrupts_v2/cpu_interrupts.nes	ntsc	pass		2 00 05 01 00 06 04 03 07 03 03 08 02 03 09 01 03 test_branch_taken T+ CK PC 00 02 04 01 01 04 02 03 07 03 02 07 04 05 0A 05 04 0A 06 03 0A 07 02 0A 08 01 0A 09
 cpu_interrupts_v2/rom_singles/1-cli_latency.nes	ntsc	pass		1-cli_latency Passed
@@ -138,7 +138,7 @@ mmc3_test/6-MMC6.nes	ntsc	FAIL 3		IRQ shouldn't occur when reloading after count
 mmc3_test_2/rom_singles/1-clocking.nes	ntsc	pass		1-clocking Passed
 mmc3_test_2/rom_singles/2-details.nes	ntsc	pass		2-details Passed
 mmc3_test_2/rom_singles/3-A12_clocking.nes	ntsc	pass		3-A12_clocking Passed
-mmc3_test_2/rom_singles/4-scanline_timing.nes	ntsc	pass	c6fb869da5ce	4-scanline_timing Passed
+mmc3_test_2/rom_singles/4-scanline_timing.nes	ntsc	pass		4-scanline_timing Passed
 mmc3_test_2/rom_singles/5-MMC3.nes	ntsc	pass		5-MMC3 Passed
 mmc3_test_2/rom_singles/6-MMC3_alt.nes	ntsc	FAIL 2		IRQ shouldn't be set when reloading to 0 due to counter naturally reaching 0 previously 6-MMC3_alt Failed #2
 mmc5test/mmc5test.nes	ntsc	LOOK	b6aee687cdea	$ & $ & $ & $ & $ & $ & $ & ''''''''''''''''''''''''''''''''
@@ -159,7 +159,7 @@ nes_instr_test/rom_singles/11-special.nes	ntsc	pass		11-special Passed
 nmi_sync/demo_ntsc.nes	ntsc	LOOK	d5b5d80fabee	
 nmi_sync/demo_pal.nes	pal	LOOK	2dbecb5383de	
 nrom368/fail368.nes	ntsc	same	b8b2a323807e	<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-nrom368/test1.nes	ntsc	CRASH	a7903947be36	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $54d5e9af $144954c4  
+nrom368/test1.nes	ntsc	CRASH	09af1355ce8a	Wrong PRG-ROM page count: 3 Neon64 2.0-WIP       Sums $02444046 $64104cd3  
 ny2011/ny2011.nes	ntsc	LOOK	29946bf0c18c	'() !"#$%&'() !"#$%&'() !"#$ *+,-.%&'()*+,-. %&'()*+,-.%&'()
 oam_read/oam_read.nes	ntsc	pass		-------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- oam_read Passed
 oam_stress/oam_stress.nes	ntsc	pass		------ ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- ---------------- oam_stress Passed
