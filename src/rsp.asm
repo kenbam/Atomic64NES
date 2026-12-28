@@ -16,18 +16,9 @@ Init:
   lli t1, SET_HLT
   sw t1, SP_STATUS (t0)
 
-// Wait for halt
--
-  lw t1, SP_STATUS (t0)
-  andi t1, RSP_HLT
-  beqz t1,-
-  nop
-
-// Wait for DMA or I/O
--
-  lw t1, SP_STATUS (t0)
-  andi t1, RSP_BSY|RSP_IOF
-  bnez t1,-
+// What ran before may have been halted inside a branch, see rsp_break.asm
+  move t4, ra
+  jal EndRSPBranch
   nop
 
   la t1, Ucode & 0x7f'ffff
@@ -74,7 +65,7 @@ Init:
   lli t1, MI_MASK_SET_SP
   sw t1, MI_INTR_MASK (t0)
 
-  jr ra
+  jr t4
   nop
 
 // The Ucode has its own scheduler, but this will request priority for the given task.

@@ -18,6 +18,7 @@ WaitForCPU:
   break
 AfterWaitForCPU:
 // FIXME these nops are to work around cen64 issue #155
+// Keep at least one: a jal right behind the break was lost in about 1 of 75 wakes on the console.
   nop
   nop
   nop

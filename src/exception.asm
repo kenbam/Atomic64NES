@@ -125,10 +125,10 @@ if {defined TRAP_HANG} {
   lui k0, SP_BASE
   lli k1, SET_HLT
   sw k1, SP_STATUS (k0)
-// Set PC. This seems to fix an issue with resetting when a break
+// The PC has to be 0. This seems to fix an issue with resetting when a break
 // is on 0x4f8, probably due to IPL2 ending up in IMEM during boot.
-  lui k0, SP_PC_BASE
-  sw r0, SP_PC (k0)
+// And the halt can fall between a branch and its delay slot.
+  jal EndRSPBranch
   nop
 
 // Enable AI DMA in case it was stopped, to avoid getting stuck on boot.
