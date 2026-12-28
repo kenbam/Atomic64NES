@@ -13,7 +13,7 @@ constant beat_end(900)                // pictures until the results are written
 
 // The code for the steps is in the loader, at this place. The core has no room for it.
 constant TraceStep(0x8000'0c00)
-constant TraceBeat(0x8000'0d80)
+constant TraceBeat(0x8000'0d40)
 if {defined TRACE} || {defined BEAT} {
 define STEPS(1)
 }

@@ -182,7 +182,7 @@ BeatWrite:
 BeatStart:
   move a0, ra
   la t0, beat_unlock
-  lli t4, 7
+  lli t4, 6
 -
   lw t2, 0 (t0)
   lw t3, 4 (t0)
@@ -191,13 +191,31 @@ BeatStart:
   addi t4, -1
   bnez t4,-
   nop
+// Until the setting is on, writes get lost
+  lui t2, 0xbfff
+  la t4, 1000000
+-
+  lui t0, PI_BASE
+-
+  lw t1, PI_STATUS (t0)
+  andi t1, 3
+  bnez t1,-
+  addi t4, -1
+  lw t1, 0 (t2)
+  bgez t1,+
+  nop
+  bgtz t4,--
+  nop
++
+  la t2, beat_mark
+  jal beat_word
+  lli t3, 0
   jr a0
   nop
 
 beat_unlock:
   dw 0xbfff'0010, 0, 0xbfff'0010, 0x5f55'4e4c, 0xbfff'0010, 0x4f43'4b5f
   dw 0xbfff'0004, 1, 0xbfff'0008, 1, 0xbfff'0000, 0x43
-  dw beat_mark, 0
 beat_magic:
   dw 0x4245'4154                    // BEAT
 beat_sources:
