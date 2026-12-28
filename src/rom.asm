@@ -593,6 +593,12 @@ VerticalMirroring:
   addi t2, a0, -0x2800
   addi t3, a1, -0x2c00
 finish_mirroring:
+  lw at, ppu_catchup_cb (r0)
+  beqz at, set_mirroring
+  nop
+  j MirroringInLine                // nametable_change.asm
+  nop
+set_mirroring:
   sw t0, ppu_map + 8*4 (r0)
   sw t1, ppu_map + 9*4 (r0)
   sw t2, ppu_map + 10*4 (r0)

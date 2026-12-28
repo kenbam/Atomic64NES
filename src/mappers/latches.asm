@@ -185,6 +185,20 @@ PRG32AndCHR8:
   j SetPRG32
   move a1, t4
 
+// The same with the mirroring in a0
+MirroringPRG16AndCHR8:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal SetCHR8
+  sw a0, -4 (sp)
+  jal SetMirroring
+  lw a0, -4 (sp)
+  lw ra, -8 (sp)
+  addi sp, -8
+  move a1, t4
+  j SetPRG16
+  lli a0, 1
+
 PRG16AndCHR8:
   addi sp, 8
   sw ra, -8 (sp)
@@ -227,17 +241,11 @@ Bandai70:
   nop
 
 Bandai152:
-  addi sp, 8
-  sw ra, -8 (sp)
   srl a0, cpu_t0, 7
-  jal SetMirroring
-  addi a0, 2
-  lw ra, -8 (sp)
-  addi sp, -8
   field(t4, 4, 3)
   field(a1, 0, 4)
-  j PRG16AndCHR8
-  nop
+  j MirroringPRG16AndCHR8
+  addi a0, 2
 
 // The upper two bits take over a bank when they go from 0 to 1
 Jaleco72:
@@ -269,8 +277,6 @@ jaleco_latch:
 
 // One of the two games has the other kind of mirroring. Its header says four screens or submapper 3.
 Irem78:
-  addi sp, 8
-  sw ra, -8 (sp)
   ls_gp(lbu t0, flags6)
   field(a0, 3, 1)
   andi t0, 0b1000
@@ -278,13 +284,9 @@ Irem78:
   xori a0, 1
   xori a0, 0b11
 +
-  jal SetMirroring
-  nop
-  lw ra, -8 (sp)
-  addi sp, -8
   field(t4, 0, 3)
   field(a1, 4, 4)
-  j PRG16AndCHR8
+  j MirroringPRG16AndCHR8
   nop
 
 Nina03:
@@ -332,19 +334,14 @@ Chr101:
   andi a1, cpu_t0, 0b11
 
 Sunsoft89:
-  addi sp, 8
-  sw ra, -8 (sp)
   field(a0, 3, 1)
-  jal SetMirroring
   addi a0, 2
-  lw ra, -8 (sp)
-  addi sp, -8
   field(a1, 0, 3)
   srl t0, cpu_t0, 7
   sll t0, 3
   or a1, t0
   field(t4, 4, 3)
-  j PRG16AndCHR8
+  j MirroringPRG16AndCHR8
   nop
 
 Sunsoft93:
