@@ -38,17 +38,24 @@ if !{defined LAB} {
 
   sb r0, are_sprites_evaled (r0)
 // pre-render scanline
-  daddi cycle_balance, idle_pixels * ppu_div
+  daddi cycle_balance, (idle_pixels - 1) * ppu_div
   bgezal cycle_balance, Scheduler.Yield
   nop
 
-// Clear vblank, sp0, overflow in status
+// Clear sp0 and overflow in status, and one pixel later vblank
   lbu t0, ppu_status (r0)
-  andi t0, 0b0001'1111
+  andi t0, 0b1001'1111
   sb t0, ppu_status (r0)
   daddi t0, r0, -1
   sd t0, ppu_sp0_cycle (r0)
   sd t0, ppu_overflow_cycle (r0)
+
+  daddi cycle_balance, ppu_div
+  bgezal cycle_balance, Scheduler.Yield
+  nop
+  lbu t0, ppu_status (r0)
+  andi t0, 0b0001'1111
+  sb t0, ppu_status (r0)
 
 // Technically there's normal access happening during the prerender line, but
 // doesn't seem important yet.
