@@ -1,7 +1,7 @@
 // Another nametable while the background is being fetched. The PPU reads the number of a tile first,
 // so a tile that has begun keeps the old nametable. If the same write changes a tile bank,
 // the bank has to be set before.
-// In: t0-t3: the four entries of ppu_map. Everything else stays.
+// In: t0-t3: the four entries of ppu_map. t8, t9 and s8 get lost.
 MirroringInLine:
   lw at, ppu_map + 8*4 (r0)
   bne at, t0,+

@@ -43,13 +43,15 @@ WriteCHR1:
 WriteMode:
   addi sp, 8
   sw ra, -8 (sp)
-  ls_gp(sb cpu_t0, mode)
-  jal SetMirroring
-  andi a0, cpu_t0, 1
   jal MapCHR0
+  ls_gp(sb cpu_t0, mode)
+  jal MapCHR1
   nop
   lw ra, -8 (sp)
   addi sp, -8
+  j SetMirroring
+  andi a0, cpu_t0, 1
+
 MapCHR1:
   ls_gp(lbu a1, chr_low + 1)
   ls_gp(lbu t0, mode)

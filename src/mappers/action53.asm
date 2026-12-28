@@ -74,16 +74,16 @@ Update:
   addi sp, 8
   sw ra, -8 (sp)
 
+  ls_gp(lbu a1, chr_bank)
+  jal SetCHR8
+  andi a1, 0b11
+
   ls_gp(lbu a0, mode)
   andi a0, 0b11
   la_gp(t0, mirroring)
   addu t0, a0
   jal SetMirroring
   lbu a0, 0 (t0)
-
-  ls_gp(lbu a1, chr_bank)
-  jal SetCHR8
-  andi a1, 0b11
 
   jal SetWindow
   lli a3, 0

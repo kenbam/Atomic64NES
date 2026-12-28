@@ -159,9 +159,6 @@ WriteX1017:
   ls_gp(sb t1, invert)
   addi sp, 8
   sw ra, -8 (sp)
-  andi a0, cpu_t0, 1
-  jal SetMirroring
-  xori a0, 1
   lli a3, 5
 -
   jal MapCHR
@@ -169,8 +166,10 @@ WriteX1017:
   bnez a3,-
   addi a3, -1
   lw ra, -8 (sp)
-  jr ra
   addi sp, -8
+  andi a0, cpu_t0, 1
+  j SetMirroring
+  xori a0, 1
 +
   bltz t0, Nothing
   addi t1, t0, -3
