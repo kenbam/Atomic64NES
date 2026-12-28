@@ -151,7 +151,7 @@ reg1:
   andi t0, 0b1110'0001
   beqz t0, done_restore_ra
   nop
-  j Palette.ModeChanged
+  j ColorModeChanged
   nop
 
 reg3:

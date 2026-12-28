@@ -339,42 +339,8 @@ if {defined LOG_PPU_DATA} {
   addi t3, t0, -0x3f00
   bltz t3, done_write_data
   add t3, t1, t0
-// Palette
-// TODO do palette writes also go to the underlying nametable?
-
-  andi t0, 0x1f
-  ls_gp(lbu t2, palette_color_mask)
-  ls_gp(lw t4, palette_lut)
-  lli t3, 1
-  sb t3, palette_changed (r0)
-  and t2, cpu_t0
-  sll t2, 1
-  add t2, t4
-  lhu t4, 0 (t2)
-
-  la_gp(t1, working_rgb_palette)
-  sll t2, t0, 1
-  add t1, t2
-
-  andi t2, t0, 0b11
-  bnez t2,+
-  add t3, t0, gp
-
-  xori t1, 0b1'0000<<1
-
-// Background, mirror to the other one
-// Alpha = 0
-  xori t2, t0, 0b1'0000
-  andi t4, 0xfffe
-  sh t4, 0 (t1)
-  add t2, gp
-  sb cpu_t0, palette_ram - gp_base (t2)
-  xori t1, 0b1'0000<<1
-+
-  sh t4, 0 (t1)
-
-  jr ra
-  sb cpu_t0, palette_ram - gp_base (t3)
+  j WritePalette                    // color_change.asm
+  nop
 
 done_write_data:
   sb cpu_t0, 0 (t3)

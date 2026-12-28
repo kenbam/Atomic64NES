@@ -1,7 +1,8 @@
 // Colors of the picture
 //
 // The PPU keeps the 32 colors of the moment as 16-bit pixels in working_rgb_palette. At the end of
-// each line that follows a change, CommitLine records them together with the line number. A frame
+// each line that follows a change, CommitLine records them together with the line number. A change in
+// the second half of a line counts from the next line. A frame
 // with one record is drawn by the prepared display list. A frame with more gets its own list from
 // split_dlist.asm.
 
@@ -9,7 +10,7 @@ begin_low_page()
 align(4)
 palette_count:;   fill palette_buffers  // records of each frame
 line_changes:             // these two together
-palette_changed:; db 0
+palette_changed:; db 0  // 1: colors for this line, 2: for the next one
 fine_x_changes:;  db 0  // number inside this line, see fine_scroll.asm
 palette_buffer:;  db 0  // where the PPU records now, 0 to 3
 align(4)
@@ -100,43 +101,6 @@ if {defined LAB_CHECKING} {
   jr ra
   nop
 
-// Call before a write to PPUMASK that changes grayscale or emphasis.
-// cpu_t0: new value
-// clobbers t0-t4
-ModeChanged:
-  andi t0, cpu_t0, 1
-  beqz t0,+
-  lli t1, 0x3f
-  lli t1, 0x30
-+
-  ls_gp(sb t1, palette_color_mask)
-  andi t0, cpu_t0, 0b1110'0000
-  sll t0, 2               // 128 bytes for each combination
-  la t2, palette_lut_memory
-  add t2, t0
-  ls_gp(sw t2, palette_lut)
-
-  la_gp(t3, palette_ram)
-  la_gp(t4, working_rgb_palette)
--
-  lbu t0, 0 (t3)
-  and t0, t1
-  sll t0, 1
-  add t0, t2
-  lhu t0, 0 (t0)
-  andi a0, t3, 0b11       // palette_ram is aligned
-  bnez a0,+
-  addi t3, 1
-  andi t0, 0xfffe         // transparent
-+
-  sh t0, 0 (t4)
-  la_gp(a0, palette_ram + 32)
-  bne t3, a0,-
-  addi t4, 2
-  lli t0, 1
-  jr ra
-  sb t0, palette_changed (r0)
-
 // Before the first line
 StartFrame:
   lbu t0, palette_buffer (r0)
@@ -148,20 +112,34 @@ StartFrame:
   jr ra
   sb r0, palette_count (t0)
 
-// Colors changed since the last record. They count from line cur_scanline on.
+// Colors changed since the last record. They count from line cur_scanline or the next one on.
 // clobbers t0-t4, a0
 CommitLine:
+  lbu t2, palette_changed (r0)
+  lbu t3, cur_scanline (r0)
+  sb r0, palette_changed (r0)
+  srl t2, 1
+  add t3, t2
+  slti t2, t3, 240
+  beqz t2, commit_done
   lbu t0, palette_buffer (r0)
   lbu t1, palette_count (t0)
-  sb r0, palette_changed (r0)
-  addi t2, t1, 1
-  sb t2, palette_count (t0)
-
+  sll t4, t0, 8
+  la t2, palette_lines
+  add t2, t4
+  add t2, t1
+  beqz t1,+
+  addi a0, t1, 1
+  lbu t4, -1 (t2)
+  bne t4, t3,+
+  nop
+  addi t2, -1             // this line has a record already
+  addi t1, -1
+  addi a0, -1
++
+  sb a0, palette_count (t0)
   sll t0, 8
   add t0, t1
-  la t2, palette_lines
-  add t2, t0
-  lbu t3, cur_scanline (r0)
   bnez t1,+
   sb t3, 0 (t2)
   sb r0, 0 (t2)           // the first record is for the whole frame
@@ -176,6 +154,7 @@ while {rep_i} < 64 {
   sd t3, {rep_i} (t2)
 evaluate rep_i({rep_i}+8)
 }
+commit_done:
   jr ra
   nop
 }
