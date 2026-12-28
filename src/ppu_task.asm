@@ -979,7 +979,10 @@ MMC5_fetch_loop:
 }
 
 bg_fetch_flush:
-// The line is complete, decide about sprite 0
+// The line is complete. From here on writes don't change it, and the registers get other uses.
+  ls_gp(sd r0, ppu_catchup_current_cycle)
+
+// Decide about sprite 0
   ld t0, ppu_sp0_cycle (r0)
   bltz t0,+
   ld a0, target_cycle (r0)
