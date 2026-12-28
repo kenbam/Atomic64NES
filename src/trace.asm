@@ -116,11 +116,8 @@ constant beat_size(0x200 + beat_picture)
   bnez t4,-
   nop
 // The words of the heartbeat, then the picture on the screen
-  la t0, beat_cart
-  la t2, beat_block + 0x100
-  lli t4, 16
-  jal beat_copy
-  nop
+  jal BeatWriteTo
+  addi t2, 0x100 - 13*4
   lui t0, VI_BASE
   lw t0, VI_ORIGIN (t0)
   lui t1, 0xa000
@@ -163,9 +160,10 @@ beat_copy:
   nop
 
 BeatWrite:
+  la t2, beat_cart
+BeatWriteTo:
   move a0, ra
   la t0, beat_sources
-  la t2, beat_cart
   lli t4, 16
 -
   lw t3, 0 (t0)
