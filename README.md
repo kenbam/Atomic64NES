@@ -22,6 +22,7 @@ Known differences:
 
 - Cobra Triangle shows parts of sprites in line 180, where the game has already switched the picture off.
 - Devil Man (Japan) goes another way than in MesenCE after the start. It counts how often a loop runs before the vertical blank interrupt, and the two emulators take that interrupt at different moments when it comes during a taken branch. Neon64 follows notes on the 6502 there, but nobody has checked it on an NES. `tools/test/cpu_time_roms.py` has the test.
+- A tile bank that changes between the two reads of a tile's pixels gives a tile half from the old bank and half from the new one on the NES. In Neon64 all of it comes from one bank. Hammerin' Harry (Europe) and Dragon Ball Z III (Japan) show it in some frames, on up to 4 pixels of one line.
 - When the background comes back in the middle of a line, the first tiles after that point are wrong in Neon64, and sometimes the rest of the line. No game is known that shows it. `tools/test/mid_tile_rom.py` has the test.
 - Colors change for whole lines. A change in the first half of a line counts for all of it, a later one from the next line. The test `colorwin_pal`, started as an NTSC game, changes colors in the middle of lines and shows the difference.
 
