@@ -9,6 +9,53 @@ Init:
   jal FillScreen
   lli a0, 0x0001
 
+  jal ShowFramebuffer0
+  nop
+
+  la t1, framebuffer1
+  ls_gp(sw t1, active_framebuffer)
+  ls_gp(sw r0, finished_framebuffer)
+
+  jal FillScreen
+  lli a0, 0x0001
+
+// Init dlist buffers
+  la_gp(t0, dlists)
+  lli t1, num_dlists
+-
+  sw r0, 0(t0)
+  sw r0, 4(t0)
+  addi t1, -1
+  bnez t1,-
+  addi t0, 8
+
+  lli t1, -1
+  ls_gp(sb t1, running_dlist_idx)
+
+// Clear pending interrupts
+  sw r0, VI_V_CURRENT_LINE(t0)
+
+  lui t0, MI_BASE
+  lli t1, MI_CLEAR_DP_INT
+  sw t1, MI_INIT_MODE(t0)
+
+// Reset RDP
+  lui t2, DPC_BASE
+  sw r0, DPC_START (t2)
+  sw r0, DPC_END (t2)
+  lli t1, CLR_XBS|CLR_FRZ|CLR_FLS
+  sw t1, DPC_STATUS (t2)
+
+// Enable interrupts
+  lli t1, MI_MASK_SET_VI|MI_MASK_SET_DP
+  sw t1, MI_INTR_MASK(t0)
+
+  lw ra, -8(sp)
+  jr ra
+  addi ra, -8
+
+// Sets the whole video hardware, so it also works before Init. Waits for nothing. Uses t0, t1
+ShowFramebuffer0:
   lui t0, VI_BASE
 
   la t1, framebuffer0
@@ -53,48 +100,8 @@ Init:
 // v scale, 0 subpixel
   lli t1, vscale_height * 0x400 / 240
   sw t1, VI_Y_SCALE(t0)
-
-  la t1, framebuffer1
-  ls_gp(sw t1, active_framebuffer)
-  ls_gp(sw r0, finished_framebuffer)
-
-  jal FillScreen
-  lli a0, 0x0001
-
-// Init dlist buffers
-  la_gp(t0, dlists)
-  lli t1, num_dlists
--
-  sw r0, 0(t0)
-  sw r0, 4(t0)
-  addi t1, -1
-  bnez t1,-
-  addi t0, 8
-
-  lli t1, -1
-  ls_gp(sb t1, running_dlist_idx)
-
-// Clear pending interrupts
-  sw r0, VI_V_CURRENT_LINE(t0)
-
-  lui t0, MI_BASE
-  lli t1, MI_CLEAR_DP_INT
-  sw t1, MI_INIT_MODE(t0)
-
-// Reset RDP
-  lui t2, DPC_BASE
-  sw r0, DPC_START (t2)
-  sw r0, DPC_END (t2)
-  lli t1, CLR_XBS|CLR_FRZ|CLR_FLS
-  sw t1, DPC_STATUS (t2)
-
-// Enable interrupts
-  lli t1, MI_MASK_SET_VI|MI_MASK_SET_DP
-  sw t1, MI_INTR_MASK(t0)
-
-  lw ra, -8(sp)
   jr ra
-  addi ra, -8
+  nop
 
 VI_Interrupt:
   ls_gp(sd t0, exception_regs + t0*8)

@@ -300,6 +300,15 @@ timer_interrupt:
   mfc0 k1, EPC
   sw k1, 4 (k0)
   sw ra, 8 (k0)
+// The page and the header are not in memory yet when the start hangs before LoadSaveCode is done
+  ls_gp(lbu t1, save_code_loaded)
+  bnez t1,+
+  nop
+  jal PrintStr0
+  la_gp(a0, hang_msg)
+  j exception_print2
+  nop
++
   jal PrintHeaderInfo
   nop
 
@@ -614,12 +623,12 @@ exception_show:
   jal VI.PrintDebugToScreen
   lli a1, 30
 
-  jal NewlineAndFlushDebug
+// Before the text goes to the cartridge, which may be what hangs
+  jal VI.ShowFramebuffer0
   nop
 
-  lui t1, VI_BASE
-  la t0, framebuffer0
-  sw t0, VI_ORIGIN(t1)
+  jal NewlineAndFlushDebug
+  nop
 
 -;j -
   nop

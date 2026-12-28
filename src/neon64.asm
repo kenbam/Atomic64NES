@@ -94,6 +94,12 @@ if {defined LAB} {
   ls_gp(sw r0, lab_block)
 }
 
+  ls_gp(sb r0, save_code_loaded)
+
+// First, an exception prints through it
+  jal InitDebug
+  nop
+
   jal InitExceptions
   nop
   trace(0x22)
@@ -101,9 +107,6 @@ if {defined LAB} {
   jal TLB.Init
   nop
   trace(0x23)
-
-  jal InitDebug
-  nop
   trace(0x24)
 
   jal LoadSaveCode
@@ -333,6 +336,7 @@ include "menu.asm"
 include "save_data.asm"
 begin_bss()
 reset_requested:; db 0
+save_code_loaded:; db 0
 align(4)
 end_bss()
 include "lib/debug_print.asm"
@@ -410,6 +414,8 @@ LoadSaveCode:
   addi sp, 8
   sw ra, -8 (sp)
   load_overlay_from_rom(save_overlay, save)
+  lli t0, 1
+  ls_gp(sb t0, save_code_loaded)
   lw ra, -8 (sp)
   jr ra
   addi sp, -8
