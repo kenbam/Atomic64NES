@@ -10,6 +10,7 @@ What it adds to Neon64 2.0:
 - Games of up to 4 MB. Above 1 MB they need the Expansion Pak.
 - The sound chips of the VRC6, VRC7, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
+- The core sets the state of the RSP, the RDP, the sound and the memory itself when it starts, whatever ran before.
 - Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
 - Homebrew on GTROM and UNROM 512 boards keeps what it writes to its flash, up to seven full sectors of 4 KB. If a game changes more, the core says so and keeps the save before.
 
