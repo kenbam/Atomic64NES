@@ -100,6 +100,29 @@ diag_next:
   bnez t4,-
   nop
 
+  lui t0, MI_BASE
+  lw t1, MI_INTR_MASK (t0)
+  la t2, diag_mask
+  sw t1, 0 (t2)
+  la t0, diag_saved
+  lw t1, 32 + dmem_alist_read - dmem_bss (t0)
+  sltiu t3, t1, num_alists
+  bnez t3,+
+  sll t1, alist_entry_size_shift
+  lli t1, 0
++
+  la t3, alist_buffer & 0x7f'ffff
+  add t1, t3
+  lui t3, 0xa000
+  or t3, t1
+  lw t3, 0 (t3)
+  la t2, diag_ram
+  sw t3, 0 (t2)
+  lui t3, 0x8000
+  or t3, t1
+  lw t3, 0 (t3)
+  sw t3, 4 (t2)
+
 // Text with a 1 in place of each number
   la s8, diag_text
   la v1, diag_values
@@ -128,6 +151,8 @@ diag_done:
 begin_bss()
 align(4)
 diag_saved:; fill 32+0xc0
+diag_ram:; dw 0,0    // first word of the next sound entry, in RDRAM and as the CPU sees it
+diag_mask:; dw 0
 end_bss()
 macro diag_place(from, to, name) {
   dw {from}, {to}, {name}
@@ -147,7 +172,8 @@ diag_values:
   dw diag_saved + 20, diag_saved + 24, diag_saved + 32 + dmem_alist_seq - dmem_bss, diag_saved + 32 + dmem_guard_late - dmem_bss, diag_saved + 32 + dmem_guard_again - dmem_bss
   dw diag_saved + 32 + dmem_guard_lost - dmem_bss, diag_saved + 32 + dmem_guard_zero - dmem_bss, diag_saved + 32 + dmem_guard_most - dmem_bss, diag_saved + 32 + dmem_guard_word - dmem_bss
   dw diag_saved + 32 + dmem_conv_buf_read - dmem_bss, diag_saved + 32 + dmem_conv_buf_write - dmem_bss, diag_saved + 32 + dmem_alist_read - dmem_bss, diag_saved + 32 + dmem_alist_write - dmem_bss
-  dw diag_saved + 32 + dmem_alist_entry - dmem_bss, diag_saved + 32 + dmem_abuf_pos - dmem_bss, 0xa410'000c, 0xa450'000c
+  dw diag_saved + 32 + dmem_alist_entry - dmem_bss, diag_ram, diag_ram + 4
+  dw trace_late, trace_dmem, 0xa440'0000, 0xa460'0010, 0xa430'0008, diag_mask, 0xa410'000c, 0xa450'000c
   dw 0xa400'0f80 + 8, 0xa400'0f80 + 12, 0xa400'0f80 + 16, 0xa400'0f80 + 20
   dw 0xa400'0f80 + 80, 0xa400'0f80 + 84
 diag_n0:; db "COUNTERS, NO HANG",0
@@ -160,9 +186,10 @@ diag_n6:; db "\nWAIT 6: AUDIO START",0
 diag_n7:; db "\nWAIT 7: SAVE CODE",0
 diag_n8:; db "\nWAIT 8: OTHER",0
 diag_text:
-  db "\nTEST {TEST_ID}\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nPC ",1," SAME ",1
+  db "\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nPC ",1," SAME ",1
   db "\nENTRIES ",1,"\n      LATE ",1,"\n     AGAIN ",1,"\n      LOST ",1,"\n      ZERO ",1,"\n     TRIES ",1,"\n      WORD ",1
-  db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nPOS ",1
+  db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nRAM ",1," ",1
+  db "\nLATE ",1," DMEM ",1,"\nVI ",1," PI ",1,"\nMI ",1," ",1
   db "\nDP ",1," AI ",1,"\n",1,1,1,"\n",1,1,1,0
 align(4)
 

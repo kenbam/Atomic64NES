@@ -17,6 +17,7 @@ define NTSC_NES()
 }
 
 include "loader_mem.inc"
+include "trace_data.inc"
 
 if !{defined OUTPUT_FILE} {
 define OUTPUT_FILE("neon64.n64")
@@ -49,10 +50,45 @@ if origin() != 0 {
   error "entrypoint must be at start of output"
 }
 
+// In a test build: a write to the RSP's memory that did not arrive is counted and repeated. The RSP
+// never writes these variables. Uses {tmp}, and {base} has SP_MEM_BASE again at the end.
+macro trace_check_write(evaluate value, evaluate offset, evaluate base, evaluate tmp) {
+if {defined TRACE} {
+-
+  lw {tmp}, {offset} ({base})
+  beq {tmp}, {value},+
+  nop
+  lui {base}, trace_dmem >> 16
+  lw {tmp}, trace_dmem & 0xffff ({base})
+  addi {tmp}, 1
+  sw {tmp}, trace_dmem & 0xffff ({base})
+  lui {base}, SP_MEM_BASE
+  j -
+  sw {value}, {offset} ({base})
++
+}
+}
+
+// In a test build: shows and keeps how far the start came
+macro trace(evaluate n) {
+if {defined STEPS} {
+  jal TraceStep
+  lli a0, {n}
+if {defined TRACE_STOP} {
+if {TRACE_STOP} == {n} {
+-
+  j -
+  nop
+}
+}
+}
+}
+
 Entrypoint:
   gp_init()
 
   la sp, call_stack
+  trace(0x21)
 
 if {defined LAB} {
   ls_gp(sw r0, lab_block)
@@ -60,15 +96,19 @@ if {defined LAB} {
 
   jal InitExceptions
   nop
+  trace(0x22)
 
   jal TLB.Init
   nop
+  trace(0x23)
 
   jal InitDebug
   nop
+  trace(0x24)
 
   jal LoadSaveCode
   nop
+  trace(0x25)
 
 // Load N64 header for debugging
 // TODO convert this to use pi.asm?
@@ -101,47 +141,58 @@ if {defined LAB} {
   jal FlushDebug
   nop
 
+  trace(0x31)
   jal RSP.Init
   nop
+  trace(0x32)
 
   jal VI.Init
   nop
+  trace(0x41)
 
   jal AI.Init
   nop
+  trace(0x42)
 
   jal Scheduler.Init
   nop
 
   jal InitIntCallbacks
   nop
+  trace(0x43)
 
   jal PI.Init
   nop
 
   jal SI.Init
   nop
+  trace(0x44)
 
   jal Menu.Init
   nop
 
   jal InitCPU
   nop
+  trace(0x51)
 
   jal PPU.Init
   nop
+  trace(0x52)
 
   jal APU.Init
   nop
+  trace(0x53)
 
   jal Joy.Init
   nop
 
   jal LoadROM
   nop
+  trace(0x61)
 
   jal ResetCPU
   nop
+  trace(0x62)
 
 if {defined LAB} {
   jal StartLab
@@ -202,6 +253,15 @@ PrintHeaderInfo:
   ls_gp(lw a0, n64_header + 0x14)
   jal PrintHex
   lli a1, 8
+
+if {defined TRACE} {
+  jal PrintStr0
+  la_gp(a0, diag_test)
+  la t0, trace_step
+  lw a0, 0 (t0)
+  jal PrintHex
+  lli a1, 2
+}
 
   jal PrintStr0
   la_gp(a0, newline)
@@ -276,6 +336,10 @@ reset_requested:; db 0
 align(4)
 end_bss()
 include "lib/debug_print.asm"
+if {defined TRACE} {
+diag_test:
+  db "\nTEST {TEST_ID} STEP ",0
+}
 startup_message:
   db "Welcome to Neon64!\n",0
 

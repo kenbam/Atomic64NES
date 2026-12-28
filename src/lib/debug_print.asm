@@ -178,7 +178,7 @@ NewlineAndFlushDebug:
   jr a1
   nop
 
-if {defined TEST_AT} {
+if {defined TEST_AT} || {defined TRACE} {
 // The test ROM never writes to the cartridge, so nothing goes to the IS-Viewer
 FlushDebug:
   j ResetDebug

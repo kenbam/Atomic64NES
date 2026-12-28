@@ -1272,6 +1272,7 @@ evaluate rep_i({rep_i}+1)
   lbu t2, stack_next_alist_idx (sp)
   lui t1, SP_MEM_BASE
   sw t2, SP_DMEM + dmem_alist_write (t1)
+  trace_check_write(t2, SP_DMEM + dmem_alist_write, t1, t0)
 
 // Try kicking off RSP rendering
   jal RSP.Run

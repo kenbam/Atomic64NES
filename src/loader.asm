@@ -5,6 +5,7 @@ include "lib/mips.inc"
 include "lib/n64.inc"
 include "regs.inc"
 include "loader_mem.inc"
+include "trace_data.inc"
 
 // Pad for checksum
 fill 0x10'1000
@@ -25,6 +26,18 @@ fill PAL_LOADER - pc()
 // Tail call
   j StartPAL
   nop
+
+macro trace(evaluate n) {
+  jal TraceStep
+  lli a0, {n}
+if {defined TRACE_STOP} {
+if {TRACE_STOP} == {n} {
+-
+  j -
+  nop
+}
+}
+}
 
 CommonInit:
 // PIF mumbo jumbo (disarm watchdog?)
@@ -79,6 +92,18 @@ if {defined TEST_AT} {
   nop
 tests_done:
 }
+if {defined STEPS} {
+  move s8, ra
+if {defined TRACE} {
+  jal TraceVideo
+  nop
+}
+if {defined BEAT} {
+  jal BeatStart
+  nop
+}
+  trace(0x11)
+}
 // The boot code or the menu may leave anything behind. All interrupts off, RSP and sound stopped.
   lui t0, MI_BASE
   lli t1, MI_MASK_CLR_SP|MI_MASK_CLR_SI|MI_MASK_CLR_AI|MI_MASK_CLR_VI|MI_MASK_CLR_PI|MI_MASK_CLR_DP
@@ -87,6 +112,7 @@ tests_done:
   lui t0, SP_BASE
   la t1, 0x00aa'aaae                // halt, clear everything else
   sw t1, SP_STATUS (t0)
+if !{defined TRACE} {
 -
   lw t1, SP_STATUS (t0)
   andi t1, 1
@@ -96,6 +122,33 @@ tests_done:
   lw t1, SP_DMA_BUSY (t0)
   bnez t1,-
   nop
+} else {
+// The same with a limit
+  lli t3, 0
+  la t2, 1000000
+-
+  lw t1, SP_STATUS (t0)
+  andi t1, 1
+  bnez t1,+
+  addi t2, -1
+  bnez t2,-
+  nop
+  ori t3, 1
++
+  la t2, 1000000
+-
+  lw t1, SP_DMA_BUSY (t0)
+  beqz t1,+
+  addi t2, -1
+  bnez t2,-
+  nop
+  ori t3, 2
++
+  la t2, trace_late
+  sw t3, 0 (t2)
+  trace(0x12)
+  lui t0, SP_BASE
+}
   sw r0, SP_SEMAPHORE (t0)
   lui t1, SP_PC_BASE
   sw r0, SP_PC (t1)
@@ -121,7 +174,20 @@ tests_done:
   sw r0, 0x10 (t0)                  // VI interrupt
 
 // Memory behind the first MB, which the boot code has loaded
+if {defined TRACE} {
+  trace(0x13)
+// The first framebuffer and the trace stay
   la t0, 0xa010'0400
+  la t1, 0xa020'0000
+-
+  sd r0, 0 (t0)
+  addi t0, 8
+  bne t0, t1,-
+  nop
+  la t0, 0xa022'7000
+} else {
+  la t0, 0xa010'0400
+}
   la t1, 0xa040'0000
 -
   sd r0, 0 (t0)
@@ -129,9 +195,40 @@ tests_done:
   bne t0, t1,-
   nop
 
+if {defined STEPS} {
+  trace(0x14)
+  move ra, s8
+}
 
   jr ra
   nop
+
+if {defined TRACE} {
+// The same picture as in VI.Init, black
+TraceVideo:
+  la t0, 0xa020'0000
+  la t1, 0xa022'7000
+-
+  sd r0, 0 (t0)
+  addi t0, 8
+  bne t0, t1,-
+  nop
+  la t0, 0xa440'0000
+  la t1, trace_video_regs
+  lli t2, 14
+-
+  lw t3, 0 (t1)
+  sw t3, 0 (t0)
+  addi t1, 4
+  addi t2, -1
+  bnez t2,-
+  addi t0, 4
+  jr ra
+  nop
+trace_video_regs:
+  dw 0x202, 0x20'0000, 320, 0x200, 0, (50<<0)|(34<<8)|(5<<16)|(58<<20), 525, 0xc15, 0x0c15'0c15
+  dw (98<<16)|(738<<0), (32<<16)|(512<<0), (14<<16)|(516<<0), 284 * 0x400 / 640, 0x400
+}
 
 macro start_vector(model) {
 Start{model}:
@@ -149,6 +246,13 @@ start_vector(NTSC)
 start_vector(PAL)
 
 include "pi_basics.asm"
+if {defined STEPS} {
+include "trace.asm"
+}
+
+if pc() > RESIDENT_BASE {
+  error "the loader is too long"
+}
 
 origin NTSC_ROM_OFFSET
 base 0

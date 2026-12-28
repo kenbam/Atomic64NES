@@ -75,8 +75,14 @@ if !{defined PROFILE_RDP} {
 }
 
   ls_gp(lw t0, frames_finished)
+if {defined TRACE_FAULT} {
+  addi t1, t0, -300
+  bgez t1, trace_no_more
+  nop
+}
   addi t0, 1
   ls_gp(sw t0, frames_finished)
+trace_no_more:
 
 // Schedule to run in the interrupt task
   la_gp(t0, FinishFrame)

@@ -99,6 +99,40 @@ Init:
 VI_Interrupt:
   ls_gp(sd t0, exception_regs + t0*8)
 
+if {defined TRACE} {
+// Without a new picture for 2 seconds the page for a hang comes, also when the tasks still run
+  ls_gp(sd t1, exception_regs + t1*8)
+  la k0, trace_step
+  ls_gp(lw t0, frames_finished)
+  lw t1, trace_pictures - trace_step (k0)
+  sw t0, trace_pictures - trace_step (k0)
+  beq t0, t1,+
+  lw t1, trace_waited - trace_step (k0)
+  lli t1, 0
++
+  addi t1, 1
+  sw t1, trace_waited - trace_step (k0)
+  addi t1, -trace_limit
+  bgez t1, trace_no_picture
+  ls_gp(ld t1, exception_regs + t1*8)
+}
+
+if {defined BEAT} {
+macro beat_regs(op) {
+  ls_gp({op} t1, exception_regs + t1*8)
+  ls_gp({op} t2, exception_regs + t2*8)
+  ls_gp({op} t3, exception_regs + t3*8)
+  ls_gp({op} t4, exception_regs + t4*8)
+  ls_gp({op} a0, exception_regs + a0*8)
+  ls_gp({op} a1, exception_regs + a1*8)
+  ls_gp({op} ra, exception_regs + ra*8)
+}
+  beat_regs(sd)
+  jal TraceBeat
+  ls_gp(lw a0, frames_finished)
+  beat_regs(ld)
+}
+
   ls_gp(lw t0, finished_framebuffer)
   beqz t0,+
   ls_gp(sw r0, finished_framebuffer)
@@ -147,6 +181,12 @@ lab_not_ready:
 // see rdp_start.asm.
 
 // a2: idx
+if {defined TRACE} {
+trace_no_picture:
+  j timer_interrupt
+  nop
+}
+
 WaitForDlist:
   sll t0, a2, 3
   add t0, gp

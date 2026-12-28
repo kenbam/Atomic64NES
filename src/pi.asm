@@ -125,7 +125,7 @@ write_collision:
   sw a0, PI_CART_ADDR(t0)
   sw a1, PI_DRAM_ADDR(t0)
   addi t1, a2, -1
-if {defined TEST_AT} {
+if {defined TEST_AT} || {defined TRACE} {
 // The test ROM never writes to the cartridge
   syscall 1
 } else {
