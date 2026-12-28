@@ -347,6 +347,7 @@ include "bg_off.asm"
 include "line_end.asm"
 include "first_line.asm"
 include "rdp_start.asm"
+include "dmc_write.asm"
 end_overlay()
 pullvar base
 reserve_overlay_bss()

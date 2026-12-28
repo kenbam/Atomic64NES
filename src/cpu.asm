@@ -80,6 +80,16 @@ macro get_flags(out_reg, tmp1, tmp2) {
 +
 }
 
+// For instructions that end with a write. WaitForWrite tells them by the return address.
+FinishWriteAndFetchOpcode:
+  daddi cycle_balance, cpu_div
+TestWriteAndFetchOpcode:
+  bgezal cycle_balance, Scheduler.YieldFromCPU
+  nop
+wrote_last:
+  j opcode_fetch_lbu
+  lhu t1, interrupt_pending (r0)
+
 ex_nop:
 FinishCycleAndFetchOpcode:
   daddi cycle_balance, cpu_div
@@ -382,7 +392,7 @@ addr_rw_zp:
 
 // Cycle 5: Write
   daddi cycle_balance, cpu_div * 4
-  j TestNextCycleAndFetchOpcode
+  j TestWriteAndFetchOpcode
   sb a0, nes_ram (cpu_t1)
 
 addr_rw_zx:
@@ -398,7 +408,7 @@ addr_rw_zx:
   lbu a0, nes_ram (cpu_t1)
 // Cycle 6: Write new value to effective address
   daddi cycle_balance, cpu_div * 5
-  j TestNextCycleAndFetchOpcode
+  j TestWriteAndFetchOpcode
   sb a0, nes_ram (cpu_t1)
 
 scope addr_rw_abs: {
@@ -465,6 +475,7 @@ write_back:
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   move cpu_t0, a0
+second_write_io:
 
 // Cycle 6: Write
   andi t1, cpu_t1, 0xff00
@@ -476,12 +487,12 @@ write_back:
 
 // Call write handler
   jr t0
-  la_gp(ra, FinishCycleAndFetchOpcode)
+  la_gp(ra, FinishWriteAndFetchOpcode)
 
 changed_to_pod:
 // The first write mapped memory here
   addu t1, t0, cpu_t1
-  j FinishCycleAndFetchOpcode
+  j FinishWriteAndFetchOpcode
   sb cpu_t0, 0 (t1)
 
 pod:
@@ -493,9 +504,10 @@ pod:
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   move cpu_t0, a0
+second_write:
 
 // Cycle 6: Write
-  j FinishCycleAndFetchOpcode
+  j FinishWriteAndFetchOpcode
   sb cpu_t0, 0 (cpu_t1)
 }
 
@@ -567,12 +579,12 @@ macro write_abs_no_carry_and_finish(evaluate data, evaluate lo_addr, evaluate hi
   bltz t0,+
   addu t1, t0, {lo_addr}
 
-  j FinishCycleAndFetchOpcode
+  j FinishWriteAndFetchOpcode
   sb {data}, 0 (t1)
 
 +
   jr t0
-  la_gp(ra, FinishCycleAndFetchOpcode)
+  la_gp(ra, FinishWriteAndFetchOpcode)
 }
 
 // lo_addr may be 0-0x1ff
@@ -589,12 +601,12 @@ macro write_abs_carry_and_finish(evaluate data, evaluate lo_addr, evaluate hi_ad
   bltz t0,+
   addu t1, t0, {lo_addr}
 
-  j FinishCycleAndFetchOpcode
+  j FinishWriteAndFetchOpcode
   sb {data}, 0 (t1)
 
 +
   jr t0
-  la_gp(ra, FinishCycleAndFetchOpcode)
+  la_gp(ra, FinishWriteAndFetchOpcode)
 }
 
 addr_w_zp:
@@ -604,7 +616,7 @@ addr_w_zp:
 
 // Cycle 3: Write
   daddi cycle_balance, cpu_div * 2
-  j TestNextCycleAndFetchOpcode
+  j TestWriteAndFetchOpcode
   sb cpu_t0, nes_ram (cpu_t1)
  
 macro addr_w_zxy(evaluate reg) {
@@ -619,7 +631,7 @@ macro addr_w_zxy(evaluate reg) {
 // Cycle 4: Write
 
   daddi cycle_balance, cpu_div * 3
-  j TestNextCycleAndFetchOpcode
+  j TestWriteAndFetchOpcode
   sb cpu_t0, nes_ram (cpu_t1)
 }
 addr_w_zx:
@@ -632,6 +644,7 @@ addr_w_abs:
 // Cycle 2: Fetch low address byte, increment PC
 // Cycle 3: Fetch high address byte, increment PC
   addr_fetch_lh_imm(cpu_t1, cpu_t2)
+before_write_abs:
 
 // Cycle 4: Write
   write_abs_no_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
@@ -651,7 +664,7 @@ macro indexed_write_dummy_read() {
 +
 }
 
-macro addr_w_absxy(evaluate reg) {
+macro addr_w_absxy(evaluate reg, define label) {
 // Cycle 2: Fetch low address byte, increment PC
 // Cycle 3: Fetch high address byte, increment PC
   addr_fetch_lh_imm(cpu_t1, cpu_t2)
@@ -662,16 +675,17 @@ macro addr_w_absxy(evaluate reg) {
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   nop
+{label}:
 
 // Cycle 5: Write
   write_abs_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
 }
 
 addr_w_absx:
-  addr_w_absxy(cpu_x)
+  addr_w_absxy(cpu_x, before_write_absx)
 
 addr_w_absy:
-  addr_w_absxy(cpu_y)
+  addr_w_absxy(cpu_y, before_write_absy)
 
 addr_w_ix:
 // Cycle 2: Fetch pointer address, increment PC
@@ -679,6 +693,7 @@ addr_w_ix:
 // Cycle 4: Fetch effective address low
 // Cycle 5: Fetch effective address high
   addr_fetch_ix(cpu_t1, cpu_t2)
+before_write_ix:
 
 // Cycle 6: Write to effective address
   write_abs_no_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
@@ -707,6 +722,7 @@ addr_w_iy:
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   nop
+before_write_iy:
 
 // Cycle 6: Write to effective address
   write_abs_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
@@ -973,7 +989,7 @@ ex_php:
   addi cpu_t0, -1
   andi cpu_t0, 0xff
 
-  j FinishCycleAndFetchOpcode
+  j FinishWriteAndFetchOpcode
   sb cpu_t0, cpu_stack (r0)
 
 // The caller stores {flags} in cpu_flags.
@@ -1039,7 +1055,7 @@ ex_pha:
   addi cpu_t0, -1
   andi cpu_t0, 0xff
 
-  j FinishCycleAndFetchOpcode
+  j FinishWriteAndFetchOpcode
   sb cpu_t0, cpu_stack (r0)
 
 ex_pla:
@@ -1148,6 +1164,7 @@ ex_jsr:
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   andi cpu_t2, 0xff
+jsr_pushed_high:
 
 // Cycle 5: Push low PC on stack, decrement S
   sb cpu_t1, nes_ram + 0x100 (cpu_t2)
@@ -1156,6 +1173,7 @@ ex_jsr:
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   sb cpu_t2, cpu_stack (r0)
+jsr_pushed_low:
 
 // Cycle 6: Fetch high address byte, set PC
   lbu t0, 0 (cpu_mpc)
@@ -1452,6 +1470,7 @@ sh_write:
   daddi cycle_balance, cpu_div
   bgezal cycle_balance, Scheduler.YieldFromCPU
   nop
+before_write_sh:
 
   write_abs_no_carry_and_finish(cpu_t0, cpu_t1, cpu_t2)
 
@@ -1827,7 +1846,7 @@ ResetCPU:
   lbu a1, 1(t0)
 
 // Takes 7 cycles for IRQ and NMI, 6 for BRK whose opcode is already fetched.
-macro take_interrupt(evaluate vector, evaluate is_brk) {
+macro take_interrupt(evaluate vector, evaluate is_brk, define label) {
   lbu cpu_t0, cpu_stack (r0)
 // Cycle 1, 2: Fetch opcode and operand, ignored
 // Cycle 3: Push high PC, decrement S
@@ -1875,6 +1894,7 @@ if {is_brk} == 1 {
   daddi cycle_balance, cpu_div * (5 - {is_brk})
   bgezal cycle_balance, Scheduler.YieldFromCPU
   nop
+{label}:
 
 if {vector} == 0xfffa {
 if {defined LAB} {
@@ -1938,7 +1958,7 @@ if {defined LAB} {
 // TODO these shouldn't be with the cold data
 TakeBRK:
   addi cpu_mpc, 1
-  take_interrupt(0xfffe, 1)
+  take_interrupt(0xfffe, 1, pushed_for_brk)
 
 // Entered in place of ExecuteOpcode when something is pending.
 // cpu_t0: opcode, cpu_t1: opcode_table
@@ -1984,7 +2004,7 @@ if {defined LOG_CPU} || {defined LOG_IRQ} {
   jal NewlineAndFlushDebug
   nop
 }
-  take_interrupt(0xfffe, 0)
+  take_interrupt(0xfffe, 0, pushed_for_irq)
 
 TakeNMI:
 if {defined LOG_CPU} || {defined LOG_IRQ} {
@@ -2000,7 +2020,7 @@ if {defined LOG_CPU} || {defined LOG_IRQ} {
   ls_gp(lbu t0, reset_requested)
   bnez t0, reset_instead
   sb r0, nmi_pending (r0)
-  take_interrupt(0xfffa, 0)
+  take_interrupt(0xfffa, 0, pushed_for_nmi)
 reset_instead:
   la t0, Reset.Take
   jr t0

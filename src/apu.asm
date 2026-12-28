@@ -542,7 +542,8 @@ scope DMCRead: {
   nop
 +
 
-// The read stops the CPU for 3 cycles after a write to $4015, else for 4, one cycle from now.
+// The read stops the CPU for 3 cycles after a write to $4015, else for 4, one cycle from now, or for 3 if it
+// has to wait for one write of the CPU.
 // Within a sprite DMA, which has stopped the CPU already, it takes 2. In the last cycles of one
 // it takes 1 or 3.
   lbu t0, running_task (r0)
@@ -558,10 +559,13 @@ scope DMCRead: {
   daddi t1, 2 * cpu_div
   sd t1, dmc_stop_start (r0)
   dsub t1, t2, t1         // cycles left of the sprite DMA
-  bltz t1,+
-  lli t3, 4 * cpu_div
-
+  bgez t1,+
   daddi t4, t1, -2 * cpu_div
+  jal WaitForWrite                // sets t3
+  nop
+  j dmc_stops_cpu
+  nop
++
   bltz t4, dmc_in_sprite_dma
   lli t3, 3 * cpu_div
   daddi t4, -2 * cpu_div
@@ -574,7 +578,7 @@ dmc_in_sprite_dma:
   sd t2, stolen_until (r0)
   dadd t1, t3
   sd t1, stolen_cycles (r0)
-+
+dmc_stops_cpu:
   dadd t0, t3
   sd t0, task_times + cpu_inst_task * 8 (r0)
   sd t0, dmc_stopped_until (r0)

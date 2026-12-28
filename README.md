@@ -176,6 +176,7 @@ In the profile bars, APU task time is grey. This usually doesn't show up much on
 
 - `cpu.asm`: 6502 memory layout and init, instruction fetch (`FetchOpcode`), interrupts, and the building blocks of the opcodes.
 - `opcodes.asm`: Two-instruction entries for all (official) opcodes, mostly jumps into addressing modes in `cpu.asm`, distinguished by the instruction in the delay slot.
+- `dmc_write.asm`: Lets the DMA for the sample channel wait while the 6502 writes.
 - `cpu_io.asm`, `cpu_ppu.asm`: Read and write handlers for I/O (joypad), APU, and PPU, mostly jump tables and calls into `apu.asm` and `ppu.asm`.
 
 #### PPU
