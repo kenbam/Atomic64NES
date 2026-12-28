@@ -18,6 +18,11 @@ Not there yet:
 - The second memory chip of one Datach game.
 - Colors change between lines, not inside one. When the fine horizontal scroll changes inside a line, the edges of tile colors can be up to 7 pixels off there.
 
+Known differences:
+
+- Cobra Triangle shows parts of sprites in line 180, where the game has already switched the picture off.
+- Devil Man (Japan) goes another way than in MesenCE after the start. It counts how often a loop runs before the vertical blank interrupt, and the two emulators take that interrupt at different moments when it comes during a taken branch. Neon64 follows notes on the 6502 there, but nobody has checked it on an NES. `tools/test/cpu_time_roms.py` has the test.
+
 `docs/matrix.txt` has the results of the public NES test ROMs, made by `tools/test/matrix.py` in an N64 emulator. Each of these programs checks one behavior of the console, often to a single cycle, and many games never depend on it. So the share that passes says how exact the emulation is. It says nothing about how many games run.
 
 # Source notes
