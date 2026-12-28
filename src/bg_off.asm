@@ -1,5 +1,7 @@
 // Writes to $2001. Turning the background off during a line hides it at once, also the last two tiles,
 // which are fetched but not shown yet.
+constant off_delay(0)
+constant step_delay(0)
 WriteMask:
 // In: cpu_t0
   jal EndLine
@@ -9,6 +11,8 @@ WriteMask:
   sb t0, ppu_rendering (r0)
   sb t0, line_rendering (r0)
 +
+  jal StepOfTile
+  nop
   lhu t1, ppu_a12_mask (r0)         // cartridges that watch address line 12
   andi t2, t1, 0x8000
   beqz t2,+
@@ -37,33 +41,71 @@ sprites_not_seen:
   and t0, t1
   andi t0, 0b1000
   beqz t0, background_kept
-  lw t1, ppu_catchup_cb (r0)
-  beqz t1, background_kept          // no tiles are being fetched
-  lli t0, bg_fetch_tiles - 2
-  subu t0, ppu_t2                   // tiles of this line so far
-  sltiu t1, t0, 2
-  bnez t1, background_kept
-  andi t0, 0b11                     // and how many of them are in ppu_t0
-
-  dsrl32 t1, ppu_t0, 0
-  dsll32 t1, t1, 0
-  bnez t0,+
-  addi t0, -1
-// Both are in memory
-  ls_gp(lw t1, bg_pat_pos)
-  sw r0, -4 (t1)
-  j ppu_write_handler.reg1
-  la_gp(ra, ppu_write_handler.done_restore_ra)
-+
-  bnez t0,+
+// Where the picture is on this line
+  ld t0, target_cycle (r0)
+  ls_gp(ld t1, ppu_catchup_current_cycle)
+  dadd t0, cycle_balance
+  dsub t0, t1
+  daddi t1, t0, -3 * tile_pixels * ppu_div
+  bgez t1, background_kept          // no line is being drawn
+  lli t1, ppu_div
+  div t0, t1
+  lli t2, bg_fetch_tiles - 2
+  subu t2, ppu_t2                   // tiles of this line so far
+  sll t3, t2, 3
+  addi t1, t3, off_delay - bg_prefetch_pixels
+  mflo t0
+  add t0, t1
+  slti t1, t0, 256
+  beqz t1, background_kept
+  lbu t1, chosen_fine_x_scroll (r0)
+  add t0, t1
+  sub t0, t3, t0                    // so many pixels are fetched and not shown yet
+  blez t0, background_kept
+  slt t1, t3, t0
+  beqz t1,+
   nop
-// One is in memory
-  ls_gp(lw t0, bg_pat_pos)
-  sh r0, -2 (t0)
-  dsrl t1, ppu_t0, 16
-  dsll t1, 16
+  move t0, t3
 +
-  move ppu_t0, t1
+// Ones for the pixels that stay, four tiles with the last one in the low bits
+  addi t1, t0, -8
+  bgtz t1,+
+  daddi t4, r0, -1
+  jal KeptPixels
+  nop
+  dsll t4, 16
+  j mask_done
+  or t4, t1
++
+  addi t0, t1, -8
+  bgtz t0,+
+  nop
+  jal KeptPixels
+  move t0, t1
+  dsll t4, 16
+  or t4, t1
+  j mask_done
+  dsll t4, 16
++
+  jal KeptPixels
+  nop
+  dsll t4, 16
+  or t4, t1
+  dsll32 t4, t4, 0
+mask_done:
+
+// The last tiles of an unfinished group are in ppu_t0, the others in memory
+  andi t2, 0b11
+  sll t2, 4
+  ls_gp(lw t1, bg_pat_pos)
+  dsrav t3, t4, t2
+  ld t0, -8 (t1)
+  and t0, t3
+  sd t0, -8 (t1)
+  daddi t0, r0, -1
+  dsllv t0, t2
+  or t4, t0
+  and ppu_t0, t4
 background_kept:
   j ppu_write_handler.reg1
   la_gp(ra, ppu_write_handler.done_restore_ra)
@@ -118,3 +160,44 @@ align(8)
 sprites_instructions:
   lbu t0, ppu_mask (r0)
   lbu t1, ppu_ctrl (r0)
+
+// The PPU steps to the next tile in the last dot of a tile, if it renders then. The core has counted the
+// step when the tile began.
+// clobbers t0-t2
+StepOfTile:
+  lw t1, ppu_catchup_cb (r0)
+  lbu t0, ppu_mask (r0)
+  beqz t1, step_right
+  andi t0, 0b0001'1000
+  sltu t0, r0, t0                   // 1: was on
+  andi t1, cpu_t0, 0b0001'1000
+  sltu t1, r0, t1
+  sub t2, t1, t0                    // 1: goes on, -1: goes off
+  beqz t2, step_right
+  ld t0, target_cycle (r0)
+  ls_gp(ld t1, ppu_catchup_current_cycle)
+  dadd t0, cycle_balance
+  dsub t0, t1, t0
+  daddi t0, -step_delay * ppu_div - 1
+  sltiu t0, tile_pixels * ppu_div
+  beqz t0, step_right
+  andi t0, ppu_vaddr, 0b1'1111
+  add t0, t2
+  andi t1, t0, 0b10'0000
+  sll t1, 10 - 5
+  andi t0, 0b1'1111
+  andi t2, ppu_vaddr, 0b111'1111'1110'0000
+  or ppu_vaddr, t0, t2
+  xor ppu_vaddr, t1
+step_right:
+  jr ra
+  nop
+
+// Returns the bits of a tile in t1 that stay when its last t0 pixels, 1 to 8, go. Uses t0
+KeptPixels:
+  lli t1, 0xff
+  sllv t1, t0
+  andi t1, 0xff
+  sll t0, t1, 8
+  jr ra
+  or t1, t0
