@@ -173,7 +173,7 @@ diag_values:
   dw diag_saved + 32 + dmem_guard_lost - dmem_bss, diag_saved + 32 + dmem_guard_zero - dmem_bss, diag_saved + 32 + dmem_guard_most - dmem_bss, diag_saved + 32 + dmem_guard_word - dmem_bss
   dw diag_saved + 32 + dmem_conv_buf_read - dmem_bss, diag_saved + 32 + dmem_conv_buf_write - dmem_bss, diag_saved + 32 + dmem_alist_read - dmem_bss, diag_saved + 32 + dmem_alist_write - dmem_bss
   dw diag_saved + 32 + dmem_alist_entry - dmem_bss, diag_ram, diag_ram + 4
-  dw trace_late, trace_dmem, 0xa440'0000, 0xa460'0010, 0xa430'0008, diag_mask, 0xa410'000c, 0xa450'000c
+  dw trace_dmem, 0xa440'0000, 0xa460'0010, 0xa430'0008, diag_mask, 0xa410'000c, 0xa450'000c
   dw 0xa400'0f80 + 8, 0xa400'0f80 + 12, 0xa400'0f80 + 16, 0xa400'0f80 + 20
   dw 0xa400'0f80 + 80, 0xa400'0f80 + 84
 diag_n0:; db "COUNTERS, NO HANG",0
@@ -189,7 +189,7 @@ diag_text:
   db "\nAT ",1," C ",1,"\nPIC ",1," SP ",1,"\nPC ",1," SAME ",1
   db "\nENTRIES ",1,"\n      LATE ",1,"\n     AGAIN ",1,"\n      LOST ",1,"\n      ZERO ",1,"\n     TRIES ",1,"\n      WORD ",1
   db "\nCONV ",1," ",1,"\nAL ",1," ",1,"\nENTRY ",1,"\nRAM ",1," ",1
-  db "\nLATE ",1," DMEM ",1,"\nVI ",1," PI ",1,"\nMI ",1," ",1
+  db "\nDMEM ",1,"\nVI ",1," PI ",1,"\nMI ",1," ",1
   db "\nDP ",1," AI ",1,"\n",1,1,1,"\n",1,1,1,0
 align(4)
 

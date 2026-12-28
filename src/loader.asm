@@ -39,6 +39,14 @@ if {TRACE_STOP} == {n} {
 }
 }
 
+macro trace_end(evaluate n) {
+  jal TraceStep
+  lli a0, {n}
+-
+  j -
+  nop
+}
+
 CommonInit:
 // PIF mumbo jumbo (disarm watchdog?)
 // TODO is this supposed to be waiting for something first?
@@ -123,8 +131,7 @@ if !{defined TRACE} {
   bnez t1,-
   nop
 } else {
-// The same with a limit
-  lli t3, 0
+// The same with a limit. Then it stops, with a block more for each: 5 the RSP runs on, 6 its DMA does
   la t2, 1000000
 -
   lw t1, SP_STATUS (t0)
@@ -133,7 +140,7 @@ if !{defined TRACE} {
   addi t2, -1
   bnez t2,-
   nop
-  ori t3, 1
+  trace_end(0x15)
 +
   la t2, 1000000
 -
@@ -142,10 +149,8 @@ if !{defined TRACE} {
   addi t2, -1
   bnez t2,-
   nop
-  ori t3, 2
+  trace_end(0x16)
 +
-  la t2, trace_late
-  sw t3, 0 (t2)
   trace(0x12)
   lui t0, SP_BASE
 }

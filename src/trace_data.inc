@@ -2,7 +2,6 @@
 // first framebuffer. The color is the part of the start, the number of blocks the last step in it that is
 // done. The step is also kept in memory, behind the framebuffer.
 constant trace_step(0xa022'6000)      // part << 4 | blocks
-constant trace_late(0xa022'6004)      // waits of the loader that ran out of time, one bit each
 constant trace_pictures(0xa022'6008)  // finished pictures at the last video interrupt
 constant trace_waited(0xa022'600c)    // video interrupts since then
 constant trace_dmem(0xa022'6010)      // writes of the CPU to the RSP's memory that did not arrive

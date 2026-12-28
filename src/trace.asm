@@ -198,20 +198,16 @@ BeatStart:
   nop
 // Until the setting is on, writes get lost
   lui t2, 0xbfff
-  la t4, 1000000
 -
   lui t0, PI_BASE
 -
   lw t1, PI_STATUS (t0)
   andi t1, 3
   bnez t1,-
-  addi t4, -1
+  nop
   lw t1, 0 (t2)
-  bgez t1,+
+  bltz t1,--
   nop
-  bgtz t4,--
-  nop
-+
   la t2, beat_mark
   jal beat_word
   lli t3, 0
@@ -225,7 +221,7 @@ beat_magic:
   dw 0x4245'4154                    // BEAT
 beat_sources:
   dw beat_magic, trace_beats, trace_step, trace_frames, 0xa440'0000, 0xa440'0004, 0xa404'0010, 0xa410'000c
-  dw trace_late, trace_waited, trace_dmem, 0xa430'0008, 0xa430'000c, 0xa450'000c, 0xa460'0010, 0xa404'0018
+  dw 0xa410'0008, trace_waited, trace_dmem, 0xa430'0008, 0xa430'000c, 0xa450'000c, 0xa460'0010, 0xa404'0018
 beat_head:
   dw 0x454c'4142, 0x0001'0000, 0xff02'0003, 0
   dw 0x{BEAT}, 0,0,0,0
