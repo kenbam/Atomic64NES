@@ -26,9 +26,9 @@ static void put(char c){
 static void s(const char*t){while(*t)put(*t++);}
 static void hex(u32 v,int n){while(n--)put("0123456789abcdef"[(v>>(n*4))&15]);}
 static void dec(u32 v){char b[11];int i=10;b[10]=0;do b[--i]='0'+v%10;while(v/=10);s(b+i);}
-// Every wait has a limit, so that the page always comes. stuck counts the waits that reached it.
-static u32 stuck;
-#define WAIT(c) do{u32 t_=COUNT;while(c)if(COUNT-t_>50*PER_MS){stuck++;break;}}while(0)
+// Every wait has a limit. After it the program stops with the line of the wait on the page, because what comes next may rely on it.
+static void stop(int n){s("\nSTOPPED: WAIT IN LINE ");dec(n);s(" TOO LONG");for(;;);}
+#define WAIT(c) do{u32 t_=COUNT;while(c)if(COUNT-t_>1000*PER_MS)stop(__LINE__);}while(0)
 static void halt(void){SP(4)=2;WAIT(!(SP(4)&1));}
 static void ms(u32 n){u32 t=COUNT;while(COUNT-t<n*PER_MS);}
 
@@ -206,7 +206,7 @@ static void pw(u32 a,u32 v){WAIT(REG(0xa4600010)&3);REG(a)=v;WAIT(REG(0xa4600010
 static void export_start(void){
   pw(0xbfff0010,0);pw(0xbfff0010,0x5f554e4c);pw(0xbfff0010,0x4f434b5f);
   pw(0xbfff0004,1);pw(0xbfff0008,1);pw(0xbfff0000,0x43);
-  u32 t=COUNT;while(REG(0xbfff0000)&0x80000000)if(COUNT-t>500*PER_MS)break;
+  WAIT(REG(0xbfff0000)&0x80000000);
   pw(0xb27ffff0,0);
 }
 static void export_end(void){
@@ -252,7 +252,7 @@ void main(void){
   mem(13);
   longdma(14);
   s("READY AT ONCE");for(int i=0;i<4;i++){put(' ');num(ready[i]);}
-  s("\nREALLY QUEUED ");num(queued);s("  LATE ");num(came);if(stuck){s("  STUCK ");num(stuck);}
+  s("\nREALLY QUEUED ");num(queued);s("  LATE ");num(came);
   s("\nPHOTO, THEN A STARTS THWAITE");
 #ifdef CONSOLE
   export_end();
@@ -264,7 +264,7 @@ void main(void){
   REG(0xa0000300+0x5c)=0x4e455354;
   WAIT(REG(0xa4600010)&3);
   REG(0xa4600000)=0x400;REG(0xa4600004)=0x10001000;REG(0xa460000c)=0xfffff;
-  for(int i=0;i<20&&REG(0xa4600010)&3;i++)WAIT(REG(0xa4600010)&3);   // about 200 ms, longer than one WAIT
+  WAIT(REG(0xa4600010)&3);     // takes about 200 ms
   for(u32 a=0x80000000;a<0x80002000;a+=16)asm volatile(".set push\n.set mips3\ncache 1,0(%0)\n.set pop"::"r"(a));
   for(u32 a=0x80000000;a<0x80004000;a+=32)asm volatile(".set push\n.set mips3\ncache 0,0(%0)\n.set pop"::"r"(a));
   ((void(*)(void))0x80000400)();

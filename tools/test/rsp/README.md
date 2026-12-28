@@ -21,6 +21,6 @@ What the lines check:
 6. 13: the CPU and the RSP use DMEM at the same time.
 7. 14: a DMA with length -1. Below it: how many bytes it wrote, and up to where. Wrong means that program code of the RSP got into RDRAM.
 
-`READY AT ONCE` counts for 01 to 04 how often the first poll already said that the DMA was over. `REALLY QUEUED` counts the DMAs in 07 that had to wait for the one before, and `LATE` the entries in 08 to 10 that arrived without a second DMA. `STUCK` only shows when a wait for the hardware ran out of time.
+`READY AT ONCE` counts for 01 to 04 how often the first poll already said that the DMA was over. `REALLY QUEUED` counts the DMAs in 07 that had to wait for the one before, and `LATE` the entries in 08 to 10 that arrived without a second DMA. When a wait for the hardware takes longer than a second, the program stops with `STOPPED: WAIT IN LINE` and the line in `main.c`.
 
 In the game, L + R + Z shows the counters of the check in the core, in hexadecimal: `ENTRIES` is all sound entries, `LATE` the ones that arrived a moment later, `AGAIN` the ones that needed another DMA, `LOST` the ones that never came, `ZERO` the ones without samples, and `TRIES` the most tries for one entry.
