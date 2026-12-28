@@ -398,7 +398,9 @@ include "first_line.asm"
 include "rdp_start.asm"
 include "dmc_write.asm"
 include "rsp_break.asm"
+if {defined TRAP_HANG} {
 include "diag.asm"
+}
 include "license.asm"
 end_overlay()
 pullvar base
