@@ -23,6 +23,7 @@ What it adds to Neon64 2.0:
 Not there yet:
 
 - The second memory chip of one Datach game.
+- Saving in the few games with 32 KB of battery memory, such as Romance of the Three Kingdoms II. They run, and the core says at the start that the game can't be saved.
 - Colors change between lines, not inside one. When the fine horizontal scroll changes inside a line, the edges of tile colors can be up to 7 pixels off there.
 
 Known differences:
