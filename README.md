@@ -4,7 +4,7 @@
 
 An NES emulator for the Nintendo 64, written in assembly. It aims for high accuracy and for many cartridge boards at full speed. Please report problems here and not to Adam Gashlin. [UPSTREAM.md](UPSTREAM.md) lists what comes from where.
 
-**[Download the latest build](https://github.com/kenbam/atomic64-nes/releases/tag/latest-build)**, for [Atomic64Menu](https://github.com/kenbam/Atomic64Menu). It is replaced with every tested build.
+**[Download the latest build](https://github.com/kenbam/Atomic64NES/releases/tag/latest-build)**, for [Atomic64Menu](https://github.com/kenbam/Atomic64Menu). It is replaced with every tested build.
 
 What it adds to Neon64 2.0:
 
