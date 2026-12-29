@@ -436,6 +436,10 @@ ShowSaveSuccess:
   la t0, SaveSuccessHeader
   j show_message
   nop
+ShowCannotSave:
+  la t0, CannotSaveHeader
+  j show_message
+  nop
 ShowSaveError:
   la t0, SaveErrorHeader
 show_message:
@@ -462,6 +466,11 @@ show_message:
   jr ra
   addi sp, -16
 
+CannotSaveHeader:
+  la a0, cannot_save_msg
+// Tail call
+  j PrintStr0
+  nop
 SavingHeader:
 // Tail call
   la a0, saving_msg
@@ -484,6 +493,8 @@ saving_msg:
   db " Saving...      \n",0
 save_success_header_msg:
   db " Save ok!       \n",0
+cannot_save_msg:
+  db "This game can't\nbe saved       \n",0
 save_error_msg:
   db " Save failed    \n",0
 align(4)

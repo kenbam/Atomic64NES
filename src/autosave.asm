@@ -13,8 +13,14 @@ Init:
   ls_gp(lbu t0, save_recovered)
   ls_gp(sb t0, autosave_want)
   ls_gp(lw a0, save_ram_8k_addr)
-  beqz a0, init_done
+  bnez a0,+
   lli a2, 0
+// Memory with a battery that can't be saved: the player gets told
+  ls_gp(lbu t0, flags6)
+  andi t0, 0b10
+  jr ra
+  ls_gp(sb t0, autosave_want)
++
 -
   save_hash(autosave_block)
   sll t0, a2, 3
@@ -36,7 +42,7 @@ init_done:
 // clobbers t0-t4, a0-a3, v1
 Frame:
   ls_gp(lw a0, save_ram_8k_addr)
-  beqz a0, init_done
+  beqz a0, no_save_ram
   ls_gp(lbu t0, save_step_wait)
   beqz t0, watch
   addi t0, -1
@@ -44,6 +50,13 @@ Frame:
   ls_gp(sb t0, save_step_wait)
   ls_gp(lw t0, save_next_step)
   jr t0
+  nop
+
+no_save_ram:
+  ls_gp(lbu t0, autosave_want)
+  beqz t0, init_done
+  ls_gp(sb r0, autosave_want)
+  j ShowCannotSave
   nop
 
 watch:
