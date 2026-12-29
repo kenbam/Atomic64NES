@@ -643,34 +643,7 @@ scope MapPrgRom16_32: {
   bgtz t1, bad_page_count
   nop
 
-  beqz t1, prg32
-  nop
-
-// 1x16k, mirrored
-// TODO: couldn't this just be TLB.Map16K_2?
-
-  jal TLB.AllocateVaddr
-  lli a0, 0x8000  // align 32K to leave a 32K guard unmapped
-
-// 0x8000-0xc000 and 0xc000-0x1'0000
-  addiu t0, a0, -0x8000
-  addiu t1, t0, -0x4000
-  lli t2, 0
-  lli t3, 0x40
-
--
-  sw t0, cpu_read_map + 0x80 * 4 (t2)
-  sw t1, cpu_read_map + 0xc0 * 4 (t2)
-  addi t3, -1
-  bnez t3,-
-  addi t2, 4
-
-  ls_gp(lw a1, prgrom_start_phys)
-  j TLB.Map16K
-  la_gp(ra, end)
-
-prg32:
-// 1x32K
+// 1x32K, or 1x16K twice
   jal TLB.AllocateVaddr
   lui a0, 0x1'0000 >> 16  // align 64k to leave a 32k guard page unmapped
 
@@ -685,10 +658,13 @@ prg32:
   bnez t3,-
   addi t2, 4
 
-  jal TLB.Map32K
+  ls_gp(lbu t0, prgrom_page_count)
   ls_gp(lw a1, prgrom_start_phys)
+  addi t0, -1
+  sll t0, prgrom_page_shift
+  jal TLB.Map16K_2
+  addu a2, a1, t0
 
-end:
   lw ra, -8(sp)
   jr ra
   addi sp, -8

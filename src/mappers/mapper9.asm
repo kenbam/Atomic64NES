@@ -13,39 +13,34 @@ Init:
   bnez t0,-
   addi t0, -1
 
-// 0x8000, 8K
+// The banks are next to each other, because an instruction can cross from one into the next.
+// 0xc000 needs a multiple of 32K, so 0x8000 and 0xa000 get the upper half of the 32K before it.
   jal TLB.AllocateVaddr
-  lli a0, 0x4000  // align 16K
-  ls_gp(sw a0, mapper9_prgrom_vaddr + 0*4)
-  ls_gp(sb a1, mapper9_prgrom_tlb_idx + 0)
-
-// 0xa000, 8K
-  jal TLB.AllocateVaddr
-  lli a0, 0x4000  // align 16K
-  ls_gp(sw a0, mapper9_prgrom_vaddr + 1*4)
+  lli a0, 0x2000  // only for the index
   ls_gp(sb a1, mapper9_prgrom_tlb_idx + 1)
 
-// 0xc000, 16K
   jal TLB.AllocateVaddr
-  lli a0, 0x8000  // align 32K
+  lli a0, 0x8000
+  ls_gp(sb a1, mapper9_prgrom_tlb_idx + 0)
+  addi t0, a0, 0x4000
+  ls_gp(sw t0, mapper9_prgrom_vaddr + 0*4)
+  addi t0, a0, 0x6000
+  ls_gp(sw t0, mapper9_prgrom_vaddr + 1*4)
+
+  jal TLB.AllocateVaddr
+  lli a0, 0x8000
   ls_gp(sw a0, mapper9_prgrom_vaddr + 2*4)
   ls_gp(sb a1, mapper9_prgrom_tlb_idx + 2)
 
-// 4 banks 0x8000, 0xa000, and 0xc000+0xe000 are together
-  ls_gp(lw a2, mapper9_prgrom_vaddr + 0*4)
-  ls_gp(lw a3, mapper9_prgrom_vaddr + 1*4)
-  addi a2, -0x8000
-  lli t0, 0xa000
-  sub a3, t0
-  lli t0, 0xc000
-  sub t0, a0, t0
+  ls_gp(lw t0, mapper9_prgrom_vaddr + 0*4)
   la_gp(t1, Write)
+  addi t0, -0x8000
   lli t2, 0
   lli t3, 0x20
 
 -
-  sw a2, cpu_read_map + 0x80*4 (t2)
-  sw a3, cpu_read_map + 0xa0*4 (t2)
+  sw t0, cpu_read_map + 0x80*4 (t2)
+  sw t0, cpu_read_map + 0xa0*4 (t2)
   sw t0, cpu_read_map + 0xc0*4 (t2)
   sw t0, cpu_read_map + 0xe0*4 (t2)
 

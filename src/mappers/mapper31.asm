@@ -7,25 +7,25 @@ Init:
 
 // 0x8000-0xa000: 2x4K
   jal TLB.AllocateVaddr
-  lli a0, 0x4000 // align 16k to lave a 8k guard page unmapped
+  lli a0, 0x2000  // next to each other, because an instruction can cross from one into the next
   ls_gp(sw a0, mapper_31_vaddrs + 0*4)
   ls_gp(sb a1, mapper_31_tlb_indexes + 0)
 
 // 0xa000-0xc000: 2x4K
   jal TLB.AllocateVaddr
-  lli a0, 0x4000
+  lli a0, 0x2000
   ls_gp(sw a0, mapper_31_vaddrs + 1*4)
   ls_gp(sb a1, mapper_31_tlb_indexes + 1)
 
 // 0xc000-0xe000: 2x4K
   jal TLB.AllocateVaddr
-  lli a0, 0x4000
+  lli a0, 0x2000
   ls_gp(sw a0, mapper_31_vaddrs + 2*4)
   ls_gp(sb a1, mapper_31_tlb_indexes + 2)
 
 // 0xe000-0x10000: 2x4K
   jal TLB.AllocateVaddr
-  lli a0, 0x4000
+  lli a0, 0x2000
   ls_gp(sw a0, mapper_31_vaddrs + 3*4)
   ls_gp(sb a1, mapper_31_tlb_indexes + 3)
 
