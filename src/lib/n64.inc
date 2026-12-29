@@ -188,7 +188,7 @@ macro scope N64_HEADER(evaluate entrypoint, title) {
   db "CRC1" // CRC1: COMPLEMENT CHECK
   db "CRC2" // CRC2: CHECKSUM
 
-  dd 0 // UNUSED
+  dw $5041'4e4c, 0 // Atomic64Menu: this program lets its panel in, see panel.asm
 
 // PROGRAM TITLE (20 Byte ASCII String)
 title_start:

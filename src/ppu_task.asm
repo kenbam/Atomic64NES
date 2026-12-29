@@ -6,7 +6,10 @@ scope FrameLoop: {
   lw t0, SP_DMEM + dmem_conv_buf_read (t1)
   beqz t0,+
   nop
+// It may have stopped just before the last lines came
 -
+  jal RSP.Run
+  nop
   ls_gp(lbu t0, rsp_interrupt_wait)
   bnez t0,-
   nop
@@ -1054,11 +1057,6 @@ if {defined PPU_MMC4} {
   sb t0, cur_scanline (r0)
 // Every 8 lines...
 
-// Poke the RSP
-// TODO shouldn't this go after SetConvertPos?
-  jal RSP.Run
-  lli a0, ppu_rsp_task
-
 // Uncached write for the per-line values
 // TODO: should these all be already in their destination, just cached, and this could simply be a writeback?
 // bg_pat_pos should now be pointing at src_bg32_pat
@@ -1079,6 +1077,9 @@ if {defined PPU_MMC4} {
 // Setup positions for the next buffer
   jal PPU.SetConvertPos
   lli a0, 1
+// Only now, or the RSP can look before the lines are there and stop
+  jal RSP.Run
+  nop
 +
 
   lbu t0, line_rendering (r0)

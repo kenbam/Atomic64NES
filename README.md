@@ -10,7 +10,10 @@ What it adds to Neon64 2.0:
 - Games of up to 4 MB. Above 1 MB they need the Expansion Pak.
 - The sound chips of the VRC6, VRC7, Namco 163, MMC5 and Sunsoft 5B.
 - The reset button of the NES, in the core's menu (L + R).
+- The core sets the state of the RSP, the RDP, the sound and the memory itself when it starts, whatever ran before.
 - Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
+- It runs on the Analogue 3D. That console loses some of what the CPU writes to the RSP's memory while the RSP runs, 1,600 to 2,400 writes in three minutes of a game, also with its firmware 1.6.1. Without them the RSP waited forever, and games froze after seconds. The core reads each write back and repeats it (`015df20`). The version before was only tried with firmware 1.5.1.
+- [Atomic64Menu](https://github.com/kenbam/Atomic64Menu) can put its menu in the game over it (hold R + Z + Start). `src/panel.asm` has the start of it.
 - Homebrew on GTROM and UNROM 512 boards keeps what it writes to its flash, up to seven full sectors of 4 KB. If a game changes more, the core says so and keeps the save before.
 
 Not there yet:

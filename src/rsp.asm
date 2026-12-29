@@ -11,23 +11,15 @@ end_bss()
 scope RSP {
 
 Init:
+  ls_gp(sh r0, apu_alist_seq)
 // Halt anything that was running
   lui t0, SP_BASE
   lli t1, SET_HLT
   sw t1, SP_STATUS (t0)
 
-// Wait for halt
--
-  lw t1, SP_STATUS (t0)
-  andi t1, RSP_HLT
-  beqz t1,-
-  nop
-
-// Wait for DMA or I/O
--
-  lw t1, SP_STATUS (t0)
-  andi t1, RSP_BSY|RSP_IOF
-  bnez t1,-
+// What ran before may have been halted inside a branch, see rsp_break.asm
+  move t4, ra
+  jal EndRSPBranch
   nop
 
   la t1, Ucode & 0x7f'ffff
@@ -74,11 +66,12 @@ Init:
   lli t1, MI_MASK_SET_SP
   sw t1, MI_INTR_MASK (t0)
 
-  jr ra
+  jr t4
   nop
 
 // The Ucode has its own scheduler, but this will request priority for the given task.
-// a0 = task id
+// a0 = task id. Uses t0, t1, t2
+constant run_tries(100)
 RunPriority:
   sll t1, a0, 1
   addi t1, 10 // SET_SG0
@@ -102,11 +95,24 @@ if 1 != 1 {
   nop
 }
 
-// Only start from idle
+// Only start from idle. Interrupts can be off here, so the wait has a limit. Without a start the next
+// call tries again: each sound buffer brings one, and a task that waits for the RSP keeps calling.
   lui t1, SP_BASE
+  lli t2, run_tries
+-
   lw t0, SP_STATUS (t1)
+  andi t0, RSP_SG7|RSP_HLT
+  xori t0, RSP_SG7
+// Idle, but not halted yet. A start would be lost now
+  bnez t0, run_known
+  addi t2, -1
+  bnez t2,-
+  nop
+  jr ra
+  nop
+run_known:
   andi t0, RSP_SG7
-  beqz t0,+
+  bnez t0,+
   lli t0, CLR_HLT|CLR_BRK|SET_IOB
   sw t0, SP_STATUS (t1)
 +

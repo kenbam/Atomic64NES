@@ -98,6 +98,16 @@ dmem_tri_phase:; db 0
 dmem_dmc_level:; db 0
 dmem_dmc_cur:; db 0
 
+// What the check of the sound entries has seen
+align(4)
+dmem_guard_late:; dw 0    // right after a short wait
+dmem_guard_again:; dw 0   // right after another DMA
+dmem_guard_lost:; dw 0    // never came
+dmem_guard_zero:; dw 0    // no samples
+dmem_guard_most:; dw 0    // most tries for one entry
+dmem_guard_word:; dw 0    // the first wrong word
+dmem_alist_seq:; dw 0     // number of the last entry
+
 align(4)
 
 align(16)

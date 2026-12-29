@@ -52,6 +52,7 @@ apu_dmc_sim_level:; db 0
 
 align(8)
 apu_alist_cycle:; dd 0
+apu_alist_seq:; dh 0
 
 align(4)
 end_bss()
@@ -1103,10 +1104,9 @@ wait_for_alist:
   lli t0, 1
   ls_gp(sb t0, rsp_interrupt_wait)
 
+-
   jal RSP.Run
   nop
-
--
   ls_gp(lbu t0, rsp_interrupt_wait)
   bnez t0,-
   nop
@@ -1128,6 +1128,12 @@ while {rep_i} < alist_entry_size / DCACHE_LINE {
   cache data_create_dirty_exclusive, {rep_i} * DCACHE_LINE (t1)
 evaluate rep_i({rep_i}+1)
 }
+// Its number, for the check on the RSP
+  ls_gp(lhu t2, apu_alist_seq)
+  addi t2, 1
+  ls_gp(sh t2, apu_alist_seq)
+  sll t2, 16
+  or t0, t2
   sw t0, alist_SampleDelta (t1)
 
 // Pulse 1
@@ -1271,6 +1277,7 @@ evaluate rep_i({rep_i}+1)
   lbu t2, stack_next_alist_idx (sp)
   lui t1, SP_MEM_BASE
   sw t2, SP_DMEM + dmem_alist_write (t1)
+  check_dmem_write(t2, SP_DMEM + dmem_alist_write, t1, t0)
 
 // Try kicking off RSP rendering
   jal RSP.Run
@@ -1336,7 +1343,12 @@ RenderFlush:
   lui t0, SP_MEM_BASE
   lli t1, 1
   sw t1, SP_DMEM + dmem_flush_abuf (t0)
-  lw r0, SP_DMEM + dmem_flush_abuf (t0)
+// The RSP clears it, so this one is only repeated once. A second flush does no harm
+  lw t2, SP_DMEM + dmem_flush_abuf (t0)
+  bnez t2,+
+  nop
+  sw t1, SP_DMEM + dmem_flush_abuf (t0)
++
 
   jal RSP.RunPriority
   lli a0, apu_rsp_task

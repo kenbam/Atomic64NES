@@ -9,6 +9,56 @@ Init:
   jal FillScreen
   lli a0, 0x0001
 
+  jal ShowFramebuffer0
+  nop
+
+  la t1, framebuffer1
+  ls_gp(sw t1, active_framebuffer)
+  ls_gp(sw r0, finished_framebuffer)
+
+  jal FillScreen
+  lli a0, 0x0001
+
+// Init dlist buffers
+  la_gp(t0, dlists)
+  lli t1, num_dlists
+-
+  sw r0, 0(t0)
+  sw r0, 4(t0)
+  addi t1, -1
+  bnez t1,-
+  addi t0, 8
+
+  lli t1, -1
+  ls_gp(sb t1, running_dlist_idx)
+
+  la t1, trace_waited
+  sw r0, 0 (t1)
+
+// Clear pending interrupts
+  sw r0, VI_V_CURRENT_LINE(t0)
+
+  lui t0, MI_BASE
+  lli t1, MI_CLEAR_DP_INT
+  sw t1, MI_INIT_MODE(t0)
+
+// Reset RDP
+  lui t2, DPC_BASE
+  sw r0, DPC_START (t2)
+  sw r0, DPC_END (t2)
+  lli t1, CLR_XBS|CLR_FRZ|CLR_FLS
+  sw t1, DPC_STATUS (t2)
+
+// Enable interrupts
+  lli t1, MI_MASK_SET_VI|MI_MASK_SET_DP
+  sw t1, MI_INTR_MASK(t0)
+
+  lw ra, -8(sp)
+  jr ra
+  addi ra, -8
+
+// Sets the whole video hardware, so it also works before Init. Waits for nothing. Uses t0, t1
+ShowFramebuffer0:
   lui t0, VI_BASE
 
   la t1, framebuffer0
@@ -53,51 +103,52 @@ Init:
 // v scale, 0 subpixel
   lli t1, vscale_height * 0x400 / 240
   sw t1, VI_Y_SCALE(t0)
-
-  la t1, framebuffer1
-  ls_gp(sw t1, active_framebuffer)
-  ls_gp(sw r0, finished_framebuffer)
-
-  jal FillScreen
-  lli a0, 0x0001
-
-// Init dlist buffers
-  la_gp(t0, dlists)
-  lli t1, num_dlists
--
-  sw r0, 0(t0)
-  sw r0, 4(t0)
-  addi t1, -1
-  bnez t1,-
-  addi t0, 8
-
-  lli t1, -1
-  ls_gp(sb t1, running_dlist_idx)
-
-// Clear pending interrupts
-  sw r0, VI_V_CURRENT_LINE(t0)
-
-  lui t0, MI_BASE
-  lli t1, MI_CLEAR_DP_INT
-  sw t1, MI_INIT_MODE(t0)
-
-// Reset RDP
-  lui t2, DPC_BASE
-  sw r0, DPC_START (t2)
-  sw r0, DPC_END (t2)
-  lli t1, CLR_XBS|CLR_FRZ|CLR_FLS
-  sw t1, DPC_STATUS (t2)
-
-// Enable interrupts
-  lli t1, MI_MASK_SET_VI|MI_MASK_SET_DP
-  sw t1, MI_INTR_MASK(t0)
-
-  lw ra, -8(sp)
   jr ra
-  addi ra, -8
+  nop
 
 VI_Interrupt:
   ls_gp(sd t0, exception_regs + t0*8)
+
+if {defined TRAP_HANG} {
+// Without a new picture for 2 seconds the page for a hang comes, also when the tasks still run.
+// Not before the first picture, except in a test build, and not while trace_waited is negative.
+  ls_gp(sd t1, exception_regs + t1*8)
+  la k0, trace_step
+  lw t1, trace_waited - trace_step (k0)
+  bltz t1, no_picture_check
+  ls_gp(lw t0, frames_finished)
+if !{defined TRACE} {
+  beqz t0, no_picture_check
+}
+  lw t1, trace_pictures - trace_step (k0)
+  sw t0, trace_pictures - trace_step (k0)
+  beq t0, t1,+
+  lw t1, trace_waited - trace_step (k0)
+  lli t1, 0
++
+  addi t1, 1
+  sw t1, trace_waited - trace_step (k0)
+  addi t1, -trace_limit
+  bgez t1, trace_no_picture
+no_picture_check:
+  ls_gp(ld t1, exception_regs + t1*8)
+}
+
+if {defined BEAT} {
+macro beat_regs(op) {
+  ls_gp({op} t1, exception_regs + t1*8)
+  ls_gp({op} t2, exception_regs + t2*8)
+  ls_gp({op} t3, exception_regs + t3*8)
+  ls_gp({op} t4, exception_regs + t4*8)
+  ls_gp({op} a0, exception_regs + a0*8)
+  ls_gp({op} a1, exception_regs + a1*8)
+  ls_gp({op} ra, exception_regs + ra*8)
+}
+  beat_regs(sd)
+  jal TraceBeat
+  ls_gp(lw a0, frames_finished)
+  beat_regs(ld)
+}
 
   ls_gp(lw t0, finished_framebuffer)
   beqz t0,+
@@ -147,6 +198,12 @@ lab_not_ready:
 // see rdp_start.asm.
 
 // a2: idx
+if {defined TRAP_HANG} {
+trace_no_picture:
+  j timer_interrupt
+  nop
+}
+
 WaitForDlist:
   sll t0, a2, 3
   add t0, gp

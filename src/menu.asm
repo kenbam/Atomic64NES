@@ -26,6 +26,18 @@ ProcessButtons:
   or t0, t3
   ls_gp(sh t0, prev_buttons)
 
+if {defined TRACE} {
+// L, R and Z end the game and show the page with the counters
+  andi t2, t0, 0x2010
+  xori t2, 0x2010
+  bnez t2,+
+  nop
+  la t2, DiagButtons
+  jr t2
+  nop
++
+}
+
 // All released?
   bnez t0,+
   ls_gp(lbu t2, menu_exit_requested)
@@ -371,7 +383,7 @@ AboutHeader:
   la_gp(a0, copyright_message)
 
   ls_gp(lhu t1, about_menu_scroll)
-  la_gp(a0, license_message)
+  la a0, license_message
   srl t1, 3
   add a0, t1
 

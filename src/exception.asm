@@ -78,6 +78,10 @@ if {defined TRAP_HANG} {
 // Load status without timer interrupt enabled
   la t0, {INITIAL_STATUS}^(1<<(8+TIMER_INT))
   mtc0 t0, Status
+// Nor the check for new pictures
+  la t1, trace_waited
+  lui t0, 0x8000
+  sw t0, 0 (t1)
 }
   jr ra
   nop
@@ -125,10 +129,10 @@ if {defined TRAP_HANG} {
   lui k0, SP_BASE
   lli k1, SET_HLT
   sw k1, SP_STATUS (k0)
-// Set PC. This seems to fix an issue with resetting when a break
+// The PC has to be 0. This seems to fix an issue with resetting when a break
 // is on 0x4f8, probably due to IPL2 ending up in IMEM during boot.
-  lui k0, SP_PC_BASE
-  sw r0, SP_PC (k0)
+// And the halt can fall between a branch and its delay slot.
+  jal EndRSPBranch
   nop
 
 // Enable AI DMA in case it was stopped, to avoid getting stuck on boot.
@@ -294,13 +298,26 @@ high_interrupts:
 
 if {defined TRAP_HANG} {
 timer_interrupt:
+  la k0, diag_saved
+  mfc0 k1, Count
+  sw k1, 0 (k0)
+  mfc0 k1, EPC
+  sw k1, 4 (k0)
+  sw ra, 8 (k0)
+// The page and the header are not in memory yet when the start hangs before LoadSaveCode is done
+  ls_gp(lbu t1, save_code_loaded)
+  bnez t1,+
+  nop
+  jal PrintStr0
+  la_gp(a0, hang_msg)
+  j exception_print2
+  nop
++
   jal PrintHeaderInfo
   nop
 
-  jal PrintStr0
-  la_gp(a0, hang_msg)
-
-  j exception_print2
+  la t0, DiagScreen
+  jr t0
   nop
 }
 
@@ -588,6 +605,7 @@ if 1 == 1 {
 }
 
 }
+exception_show:
   mtc0 r0, WatchLo
   mtc0 r0, WatchHi
 
@@ -597,16 +615,24 @@ if 1 == 1 {
   la t0, framebuffer0
   ls_gp(sw t0, active_framebuffer)
 
+// Nothing of the game under the text
+  la t1, width*height*2
+-
+  sd r0, 0 (t0)
+  addi t1, -8
+  bnez t1,-
+  addi t0, 8
+
   la a0, framebuffer0 + (16*width+22)*2
   jal VI.PrintDebugToScreen
   lli a1, 30
 
-  jal NewlineAndFlushDebug
+// Before the text goes to the cartridge, which may be what hangs
+  jal VI.ShowFramebuffer0
   nop
 
-  lui t1, VI_BASE
-  la t0, framebuffer0
-  sw t0, VI_ORIGIN(t1)
+  jal NewlineAndFlushDebug
+  nop
 
 -;j -
   nop
