@@ -279,9 +279,13 @@ jaleco_latch:
 Irem78:
   ls_gp(lbu t0, flags6)
   field(a0, 3, 1)
+  xori a0, 1
   andi t0, 0b1000
   bnez t0,+
-  xori a0, 1
+  ls_gp(lbu t0, nes_header + 8)
+  addi t0, -0x30          // submapper 3
+  beqz t0,+
+  nop
   xori a0, 0b11
 +
   field(t4, 0, 3)
