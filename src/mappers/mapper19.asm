@@ -70,6 +70,16 @@ Init:
   bnez a0,-
   addi a0, -4
 
+  la_gp(t0, ReadIRQLow)
+  la_gp(t1, ReadIRQHigh)
+  lli a0, (8-1) * 4
+-
+  sw t0, cpu_read_map + 0x50 * 4 (a0)
+  sw t1, cpu_read_map + 0x58 * 4 (a0)
+  bnez a0,-
+  addi a0, -4
+
+  ls_gp(sh r0, namco163_irq_count)
   load_overlay_from_rom(extra_sound, n163)
   jal SoundN163.InitSound
   ls_gp(sb r0, namco163_sound_address)
@@ -85,48 +95,90 @@ Init:
   jr ra
   addi sp, -8
 
-WriteIRQLow:
-// TODO do we need to account for how this changes?
-
-// ack interrupt
-  irq_clear(intMapper, t0, t1)
-
+// The counter goes up by one per CPU cycle while bit 15 is set, stops at $7FFF and raises an interrupt there.
+// Out: v1: all 16 bits as they are now. clobbers t0, t1
+CurrentCount:
+  ls_gp(lhu v1, namco163_irq_count)
+  andi t0, v1, 0x8000
+  beqz t0, count_done
+  ld t0, task_times + mapper_irq_task * 8 (r0)
+  bltz t0, count_done
+  ori v1, 0x7fff            // arrived
+  ld t1, target_cycle (r0)
+  daddu t1, cycle_balance
+  dsubu t0, t1
+  lli t1, cpu_div
+  ddivu t0, t1
+  mflo t0
+  subu v1, t0
+count_done:
   jr ra
-  ls_gp(sb cpu_t0, namco163_irq_low)
+  nop
+
+ReadIRQLow:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal CurrentCount
+  nop
+  lw ra, -8 (sp)
+  addi sp, -8
+  jr ra
+  andi cpu_t1, v1, 0xff
+
+ReadIRQHigh:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal CurrentCount
+  nop
+  lw ra, -8 (sp)
+  addi sp, -8
+  jr ra
+  srl cpu_t1, v1, 8
+
+WriteIRQLow:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal CurrentCount
+  nop
+  andi v1, 0xff00
+  j SetCount
+  or v1, cpu_t0
 
 WriteIRQHigh:
+  addi sp, 8
+  sw ra, -8 (sp)
+  jal CurrentCount
+  nop
+  andi v1, 0xff
+  sll t0, cpu_t0, 8
+  or v1, t0
+
+SetCount:
+  lw ra, -8 (sp)
+  addi sp, -8
+  ls_gp(sh v1, namco163_irq_count)
 // ack interrupt
   irq_clear(intMapper, t0, t1)
 
-  andi t0, cpu_t0, 0x80
-  beqz t0,+
-  ls_gp(sb cpu_t0, namco163_irq_high)
-
-  ls_gp(lbu t1, namco163_irq_low)
-  andi a0, cpu_t0, 0x7f
-  sll a0, 8
-  or a0, t1
-  neg a0
-  addi a0, 0x7fff
-
+  andi t0, v1, 0x8000
+  beqz t0, stop_count
+  andi a0, v1, 0x7fff
+  xori a0, 0x7fff           // cycles left
+  beqz a0, stop_count
+  nop
   cpu_mul(a0, t0)
 
   la_gp(a1, IRQCallback)
   j Scheduler.ScheduleTaskFromNow // tail call
   lli a2, mapper_irq_task
 
-+
+stop_count:
+  daddi t0, r0, -1 // never
   jr ra
-  nop
+  sd t0, task_times + mapper_irq_task * 8 (r0)
 
 IRQCallback:
-// TODO should the counter be disabled when triggered?
-  ls_gp(lbu t1, namco163_irq_high)
-  andi t1, 0x80
-  beqz t1,+
-  nop
   irq_raise(intMapper, t0, t1)
-+
   j Scheduler.FinishTask
   nop
 
@@ -274,10 +326,9 @@ WriteSoundAddress:
 begin_bss()
 align(8)
 namco163_prgrom_vaddr:; dw 0
+namco163_irq_count:; dh 0
 
 namco163_prgrom_tlb_index:; db 0
-namco163_irq_high:; db 0
-namco163_irq_low:; db 0
 namco163_e800:; db 0
 namco163_sound_address:; db 0
 namco163_chr_banks:; fill 8
