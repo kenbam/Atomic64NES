@@ -2,6 +2,8 @@
 
 An NES emulator for the Nintendo 64, written in assembly. This fork continues [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs), who designed and wrote the emulator. It aims for higher accuracy and for more cartridge boards at full speed. [UPSTREAM.md](UPSTREAM.md) lists what comes from where.
 
+**[Download the latest build](https://github.com/kenbam/neon64v2/releases/tag/latest-build)**, for [Atomic64Menu](https://github.com/kenbam/Atomic64Menu). It is replaced with every tested build.
+
 What it adds to Neon64 2.0:
 
 - Interrupts, vertical blank, sprite 0, sprite overflow, the APU frame counter and sample DMA happen at the cycle where the NES does them.
