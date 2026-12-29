@@ -86,8 +86,10 @@ Init:
   ls_gp(lbu t0, flags7)
   lli t1, 0b1000
   andi t0, 0b1100
+  la a0, nes_extra_ram  // an old header has no size, most of these games have 8K
   bne t0, t1, finish_save_ram
   nop
+  lli a0, 0
   ls_gp(lbu t0, nes_header + 10) // PRG-RAM size
   srl t1, t0, 4       // non-volatile size
   beqz t1, finish_save_ram
