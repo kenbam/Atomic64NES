@@ -118,6 +118,7 @@ PlayBufferFromSP:
   lli t1, 0
 +
   sw t1, SP_DMEM + dmem_abuf_read (t2)
+  check_dmem_write(t1, SP_DMEM + dmem_abuf_read, t2, t0)
 +
   jr ra
   nop
@@ -218,6 +219,7 @@ no_flush_needed:
   lli t1, 0
 +
   sw t1, SP_DMEM + dmem_abuf_read (k0)
+  check_dmem_write(t1, SP_DMEM + dmem_abuf_read, k0, t0)
 
 // Try rendering now that there's a buffer free
   jal RSP.Run

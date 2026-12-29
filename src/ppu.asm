@@ -126,7 +126,7 @@ SetConvertPos:
   ls_gp(sb t3, conv_write_cached)
   lui t0, SP_MEM_BASE
   sw t3, SP_DMEM + dmem_conv_buf_write (t0)
-  trace_check_write(t3, SP_DMEM + dmem_conv_buf_write, t0, t1)
+  check_dmem_write(t3, SP_DMEM + dmem_conv_buf_write, t0, t1)
   ls_gp(sw t2, conv_pos)
 
   addi t0, t2, src_bg_pat

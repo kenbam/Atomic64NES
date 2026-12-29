@@ -50,22 +50,25 @@ if origin() != 0 {
   error "entrypoint must be at start of output"
 }
 
-// In a test build: a write to the RSP's memory that did not arrive is counted and repeated. The RSP
-// never writes these variables. Uses {tmp}, and {base} has SP_MEM_BASE again at the end.
-macro trace_check_write(evaluate value, evaluate offset, evaluate base, evaluate tmp) {
-if {defined TRACE} {
--
+// The Analogue 3D loses about 8 writes to the RSP's memory per second while the RSP runs, so each one is
+// read back and repeated. Only for variables the RSP never writes. Uses {tmp}, and {base} has
+// SP_MEM_BASE again at the end. A test build counts them.
+macro check_dmem_write(evaluate value, evaluate offset, evaluate base, evaluate tmp) {
+scope {#} {
+look:
   lw {tmp}, {offset} ({base})
-  beq {tmp}, {value},+
+  beq {tmp}, {value}, arrived
   nop
+if {defined TRACE} {
   lui {base}, trace_dmem >> 16
   lw {tmp}, trace_dmem & 0xffff ({base})
   addi {tmp}, 1
   sw {tmp}, trace_dmem & 0xffff ({base})
   lui {base}, SP_MEM_BASE
-  j -
+}
+  j look
   sw {value}, {offset} ({base})
-+
+arrived:
 }
 }
 

@@ -1277,7 +1277,7 @@ evaluate rep_i({rep_i}+1)
   lbu t2, stack_next_alist_idx (sp)
   lui t1, SP_MEM_BASE
   sw t2, SP_DMEM + dmem_alist_write (t1)
-  trace_check_write(t2, SP_DMEM + dmem_alist_write, t1, t0)
+  check_dmem_write(t2, SP_DMEM + dmem_alist_write, t1, t0)
 
 // Try kicking off RSP rendering
   jal RSP.Run
@@ -1343,7 +1343,12 @@ RenderFlush:
   lui t0, SP_MEM_BASE
   lli t1, 1
   sw t1, SP_DMEM + dmem_flush_abuf (t0)
-  lw r0, SP_DMEM + dmem_flush_abuf (t0)
+// The RSP clears it, so this one is only repeated once. A second flush does no harm
+  lw t2, SP_DMEM + dmem_flush_abuf (t0)
+  bnez t2,+
+  nop
+  sw t1, SP_DMEM + dmem_flush_abuf (t0)
++
 
   jal RSP.RunPriority
   lli a0, apu_rsp_task
