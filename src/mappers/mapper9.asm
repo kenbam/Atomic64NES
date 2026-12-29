@@ -87,7 +87,7 @@ Init:
 
   lw ra, -8 (sp)
   jr ra
-  addi ra, -8
+  addi sp, -8
 
 
 Write:

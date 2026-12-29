@@ -55,7 +55,7 @@ Init:
 
   lw ra, -8(sp)
   jr ra
-  addi ra, -8
+  addi sp, -8
 
 // Sets the whole video hardware, so it also works before Init. Waits for nothing. Uses t0, t1
 ShowFramebuffer0:
