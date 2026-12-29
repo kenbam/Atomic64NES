@@ -80,6 +80,14 @@ Init:
   addi a0, -4
 
   ls_gp(sh r0, namco163_irq_count)
+  ls_gp(sb r0, namco163_e800)
+  la_gp(t0, namco163_chr_banks)
+  lli t1, 7
+-
+  add t2, t0, t1
+  sb t1, 0 (t2)
+  bnez t1,-
+  addi t1, -1
   load_overlay_from_rom(extra_sound, n163)
   jal SoundN163.InitSound
   ls_gp(sb r0, namco163_sound_address)
