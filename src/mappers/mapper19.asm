@@ -145,8 +145,27 @@ WritePRG1:
 
 WritePRG2:
   catch_up()
-// TODO update banks if this enabled/disabled CHR-RAM
+  ls_gp(lbu t0, namco163_e800)
   ls_gp(sb cpu_t0, namco163_e800)
+  xor t0, cpu_t0
+  andi t0, 0b1100'0000
+  beqz t0, chr_unchanged
+  nop
+// One of the pattern tables now has nametable RAM where it had ROM, or the other way round
+  addi sp, 8
+  sw ra, -8 (sp)
+  lli a1, 7
+-
+  la_gp(t0, namco163_chr_banks)
+  add t0, a1
+  lbu a0, 0 (t0)
+  jal MapCHR
+  move t1, a1
+  bnez a1,-
+  addi a1, -1
+  lw ra, -8 (sp)
+  addi sp, -8
+chr_unchanged:
   andi a1, cpu_t0, 0b11'1111
   j SetPRGBank
   lli a0, 1
@@ -181,13 +200,19 @@ WriteCHRSelect:
 // cpu_t1: address
   catch_up_tiles()
   srl t1, cpu_t1, 11
-
   subi t1, 0x10
-  //sll t1, namco163_chrrom_page_shift - 10 // PPU page size
+  la_gp(t0, namco163_chr_banks)
+  add t0, t1
+  sb cpu_t0, 0 (t0)
+  move a0, cpu_t0
 
-  subi t3, cpu_t0, 0xe0
+// a0: bank
+// t1: which 1K page of the pattern tables
+// clobbers t0-t4
+MapCHR:
+  subi t3, a0, 0xe0
   ls_gp(lw t2, chrrom_mask)
-  sll t0, cpu_t0, namco163_chrrom_page_shift
+  sll t0, a0, namco163_chrrom_page_shift
   and t0, t2
   bltz t3,+
   ls_gp(lw t2, chrrom_start)
@@ -201,7 +226,7 @@ WriteCHRSelect:
   bnez t3,+
   nop
 // Use internal NT RAM as CHR-RAM
-  andi t0, cpu_t0, 1 // bit 0 indicates which NT
+  andi t0, a0, 1 // bit 0 indicates which NT
   sll t0, 10 // 1K, NT size
   la_gp(t2, ppu_ram)
 +
@@ -220,8 +245,16 @@ WriteNTSelect:
   andi t2, cpu_t0, 1 // bit 0 indicates which NT
   sll t2, 10 // 1K, NT size
   la_gp(t0, ppu_ram)
+  subi t1, cpu_t0, 0xe0
+  bgez t1,+
   add t0, t2
-
+// The nametable is a page of the CHR ROM
+  ls_gp(lw t1, chrrom_mask)
+  sll t0, cpu_t0, namco163_chrrom_page_shift
+  and t0, t1
+  ls_gp(lw t1, chrrom_start)
+  add t0, t1
++
   srl t1, cpu_t1, 11
   subi t1, 0x10
   sll t2, t1, 10 // PPU page size
@@ -247,5 +280,6 @@ namco163_irq_high:; db 0
 namco163_irq_low:; db 0
 namco163_e800:; db 0
 namco163_sound_address:; db 0
+namco163_chr_banks:; fill 8
 align(4)
 end_bss()
