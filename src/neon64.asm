@@ -405,6 +405,7 @@ include "first_line.asm"
 include "rdp_start.asm"
 include "dmc_write.asm"
 include "rsp_break.asm"
+include "panel.asm"
 if {defined TRAP_HANG} {
 include "diag.asm"
 }
@@ -420,7 +421,8 @@ LoadSaveCode:
   lli t0, 1
   ls_gp(sb t0, save_code_loaded)
   lw ra, -8 (sp)
-  jr ra
+// Tail call
+  j Panel.Install
   addi sp, -8
 
 if {defined LAB} {
