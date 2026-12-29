@@ -519,7 +519,10 @@ mapper_ok:
 // Load persistent memory
   ls_gp(lbu t0, flags6)
   andi t0, 0b10 // persistent memory present
+  ls_gp(lw t1, save_ram_8k_addr)
   beqz t0,+
+  nop
+  beqz t1,+                 // the mapper has no memory that can be saved
   nop
   jal LoadExtraRAMFromSRAM
   nop
