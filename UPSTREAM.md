@@ -1,6 +1,6 @@
 # Where this core comes from
 
-The base is [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs), ISC license, at commit `a0d110fe473f8d2a18741658a2b9fddc03259fa9` (January 5, 2025). The full history is kept. The license stays ISC, so no GPL code goes into the core.
+The base of Atomic64 NES is [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs), ISC license, at commit `a0d110fe473f8d2a18741658a2b9fddc03259fa9` (January 5, 2025). The full history is kept. The license stays ISC, so no GPL code goes into the core.
 
 Pull requests that upstream had already merged: mapper 11 by sp1187, mapper 34 by ddp34.
 

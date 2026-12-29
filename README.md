@@ -1,8 +1,10 @@
-# Neon64, accuracy branch
+# Atomic64 NES
 
-An NES emulator for the Nintendo 64, written in assembly. This fork continues [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs), who designed and wrote the emulator. It aims for higher accuracy and for more cartridge boards at full speed. [UPSTREAM.md](UPSTREAM.md) lists what comes from where.
+**Based on [Neon64 2.0](https://github.com/hcs64/neon64v2) by Adam Gashlin (hcs)**, who designed and wrote the emulator this one grew from. More than half of the source is still theirs.
 
-**[Download the latest build](https://github.com/kenbam/neon64v2/releases/tag/latest-build)**, for [Atomic64Menu](https://github.com/kenbam/Atomic64Menu). It is replaced with every tested build.
+An NES emulator for the Nintendo 64, written in assembly. It aims for high accuracy and for many cartridge boards at full speed. Please report problems here and not to Adam Gashlin. [UPSTREAM.md](UPSTREAM.md) lists what comes from where.
+
+**[Download the latest build](https://github.com/kenbam/atomic64-nes/releases/tag/latest-build)**, for [Atomic64Menu](https://github.com/kenbam/Atomic64Menu). It is replaced with every tested build.
 
 What it adds to Neon64 2.0:
 
@@ -26,9 +28,9 @@ Not there yet:
 Known differences:
 
 - Cobra Triangle shows parts of sprites in line 180, where the game has already switched the picture off.
-- Devil Man (Japan) goes another way than in MesenCE after the start. It counts how often a loop runs before the vertical blank interrupt, and the two emulators take that interrupt at different moments when it comes during a taken branch. Neon64 follows notes on the 6502 there, but nobody has checked it on an NES. `tools/test/cpu_time_roms.py` has the test.
-- A tile bank that changes between the two reads of a tile's pixels gives a tile half from the old bank and half from the new one on the NES. In Neon64 all of it comes from one bank. Hammerin' Harry (Europe) and Dragon Ball Z III (Japan) show it in some frames, on up to 4 pixels of one line.
-- When the background comes back in the middle of a line, the first tiles after that point are wrong in Neon64, and sometimes the rest of the line. No game is known that shows it. `tools/test/mid_tile_rom.py` has the test.
+- Devil Man (Japan) goes another way than in MesenCE after the start. It counts how often a loop runs before the vertical blank interrupt, and the two emulators take that interrupt at different moments when it comes during a taken branch. Atomic64 NES follows notes on the 6502 there, but nobody has checked it on an NES. `tools/test/cpu_time_roms.py` has the test.
+- A tile bank that changes between the two reads of a tile's pixels gives a tile half from the old bank and half from the new one on the NES. Here all of it comes from one bank. Hammerin' Harry (Europe) and Dragon Ball Z III (Japan) show it in some frames, on up to 4 pixels of one line.
+- When the background comes back in the middle of a line, the first tiles after that point are wrong here, and sometimes the rest of the line. No game is known that shows it. `tools/test/mid_tile_rom.py` has the test.
 - Colors change for whole lines. A change in the first half of a line counts for all of it, a later one from the next line. The test `colorwin_pal`, started as an NTSC game, changes colors in the middle of lines and shows the difference.
 
 `docs/matrix.txt` has the results of the public NES test ROMs, made by `tools/test/matrix.py` in an N64 emulator. Each of these programs checks one behavior of the console, often to a single cycle, and many games never depend on it. So the share that passes says how exact the emulation is. It says nothing about how many games run.
@@ -37,11 +39,11 @@ Known differences:
 
 ## Running
 
-To run Neon64, check the [home page](https://hcs64.com/neon64.html) or [GitHub](https://github.com/hcs64/neon64v2/releases) for releases, these include a manual in README.txt (from `pkg/README.txt`).
+Copy `neon64bu.rom` to `menu/emulators` on a card with Atomic64Menu. The file and many names in the source still come from Neon64. For the original, see its [home page](https://hcs64.com/neon64.html).
 
 ## Building
 
-This project uses [ARM9's fork of the bass assembler](https://github.com/ARM9/bass), which is linked as a git submodule for easy setup. On a system with git, Make, and a C compiler, you can build Neon64 by running:
+This project uses [ARM9's fork of the bass assembler](https://github.com/ARM9/bass), which is linked as a git submodule for easy setup. On a system with git, Make, and a C compiler, you can build the emulator by running:
 
     make
 
