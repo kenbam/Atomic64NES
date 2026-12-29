@@ -77,7 +77,19 @@ if {defined PAL_NES} {
   darken(4, a1, a2)
 if {defined LAB_CHECKING} {
 // The lab compares numbers of colors, see docs/state-map.md
+if {defined PAL_NES} {
+// The number has the color that is meant, so green and red swap here too
+  andi a1, t1, 0b100
+  andi a2, t1, 1
+  sll a2, 1
+  or a1, a2
+  srl a2, t1, 1
+  andi a2, 1
+  or a1, a2
+  sll a1, 7
+} else {
   sll a1, t1, 7
+}
   sll a2, a0, 1
   or a1, a2
 } else {
