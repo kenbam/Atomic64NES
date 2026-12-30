@@ -16,6 +16,7 @@ What it adds to Neon64 2.0:
 - The reset button of the NES, in the core's menu (L + R).
 - The core sets the state of the RSP, the RDP, the sound and the memory itself when it starts, whatever ran before.
 - Battery saves are written by themselves, in a form that survives switching off at any moment. Earlier versions of Neon64 can read them.
+- Games with 16 or 32 KB of RAM on MMC1 or MMC5 boards see all of it, and all of it is saved. Romance of the Three Kingdoms II can be saved, Final Fantasy I & II (Japan) keeps its two games apart, and the music program Pulsar starts. Earlier versions of Neon64 can't read these saves.
 - It runs on the Analogue 3D. That console loses some of what the CPU writes to the RSP's memory while the RSP runs, 1,600 to 2,400 writes in three minutes of a game, also with its firmware 1.6.1. Without them the RSP waited forever, and games froze after seconds. The core reads each write back and repeats it (`015df20`). The version before was only tried with firmware 1.5.1.
 - [Atomic64Menu](https://github.com/kenbam/Atomic64Menu) can put its menu in the game over it (hold R + Z + Start). `src/panel.asm` has the start of it.
 - Homebrew on GTROM and UNROM 512 boards keeps what it writes to its flash, up to seven full sectors of 4 KB. If a game changes more, the core says so and keeps the save before.
@@ -23,7 +24,6 @@ What it adds to Neon64 2.0:
 Not there yet:
 
 - The second memory chip of one Datach game.
-- Saving in the few games with 32 KB of battery memory, such as Romance of the Three Kingdoms II. They run, and the core says at the start that the game can't be saved.
 - Colors change between lines, not inside one. When the fine horizontal scroll changes inside a line, the edges of tile colors can be up to 7 pixels off there.
 
 Known differences:

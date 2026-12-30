@@ -410,6 +410,7 @@ if {defined TRAP_HANG} {
 include "diag.asm"
 }
 include "license.asm"
+include "large_save.asm"
 end_overlay()
 pullvar base
 reserve_overlay_bss()

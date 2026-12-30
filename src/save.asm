@@ -9,12 +9,15 @@ scope LoadExtraRAMFromSRAM: {
   jr ra
   nop
 +
+  ls_gp(sw r0, save_show)   // and the three flags after it
+  la t1, large_ram
+  beq t0, t1, LargeSave.Load
+  ls_gp(sb r0, save_recovered)
 
+load_8k:
   addi sp, 8
   sw ra, -8 (sp)
 
-  ls_gp(sw r0, save_show)   // and the three flags after it
-  ls_gp(sb r0, save_recovered)
   jal PI.SetSRAMTiming
   nop
 
@@ -163,6 +166,9 @@ start:
 // no save RAM is set up, should not have attempted to save
   syscall 1
 +
+  la t1, large_ram
+  beq t0, t1, LargeSave.Start
+  nop
 
   addi sp, 8
   sw ra, -8 (sp)
@@ -242,6 +248,8 @@ check_second:
   addi sp, -8
 
   la t0, remove_header
+// t0: what follows after the pause
+saved:
   ls_gp(sw t0, save_next_step)
   lli t0, save_step_pause
   ls_gp(sb t0, save_step_wait)

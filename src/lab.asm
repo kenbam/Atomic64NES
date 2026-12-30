@@ -147,6 +147,10 @@ MemoryTable:
   beqz t3,+
   ls_gp(lw t0, save_ram_8k_addr)
   lab_memory(LAB_SAVE_MEMORY, 0, nes_extra_ram_size, 0)
+  la t1, large_ram
+  bne t0, t1,+
+  lli t1, large_ram_size
+  sw t1, LAB_MEMORY_SIZE - LAB_MEMORY_ENTRY (t9)
 +
   la t0, nes_rom
   lab_memory(LAB_PROGRAM_ROM, 0, 0, 0)

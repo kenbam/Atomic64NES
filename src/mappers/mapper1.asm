@@ -53,7 +53,35 @@ if {MMC1_VARIANT} == MMC1_SUROM {
   sw t1, cpu_rw_handler_ra (r0)
 +
 
-// TODO: Switchable 32KB PRG RAM
+// SOROM and SXROM have RAM that the CHR registers switch. With more than 32K of CHR ROM those bits
+// select tiles, whatever the header says about the RAM.
+  ls_gp(lbu t0, chrrom_page_count)
+  ls_gp(sb r0, {MMC1_VARIANT}_ram_mask)
+  sltiu t0, 32/8 + 1
+  beqz t0, one_ram_bank
+  nop
+  jal LargeSave.Setup
+  nop
+  beqz v1, one_ram_bank
+  ls_gp(sb v1, {MMC1_VARIANT}_ram_mask)
+  jal TLB.AllocateVaddr
+  lli a0, 0x4000  // align 16K (leaving room for unmapped guard page)
+  ls_gp(sw a0, {MMC1_VARIANT}_ram_vaddr)
+  ls_gp(sb a1, {MMC1_VARIANT}_ram_tlb_index)
+  addi t0, a0, -0x6000
+  lli t2, 0
+  lli t3, 0x20
+-
+  sw t0, cpu_read_map + 0x60 * 4 (t2)
+  sw t0, cpu_write_map + 0x60 * 4 (t2)
+  addi t3, -1
+  bnez t3,-
+  addi t2, 4
+  la a1, large_ram & 0x1fff'ffff
+  jal TLB.Map8K
+  nop
+one_ram_bank:
+
   lw ra, -8(sp)
   jr ra
   addi sp, -8
@@ -329,11 +357,42 @@ fetched:
   lbu t0, {MMC1_VARIANT}_regs - gp_base (t3)
 +
 
+  ls_gp(lbu t3, {MMC1_VARIANT}_ram_mask)
+  bnez t3, switch_ram
+  nop
+ram_switched:
   sll t1, t2, 2
   add t1, gp
   lw t3, {MMC1_VARIANT}_write_reg_jump_table - gp_base (t1)
   jr t3
   la_gp(ra, done)
+
+// t0: value, t2: register, t3: number of the last bank
+switch_ram:
+  addi t1, t2, -1
+  beqz t1,+
+  addi t1, -1
+  bnez t1, ram_switched
+  ls_gp(lbu t1, {MMC1_VARIANT}_regs+0)
+  andi t1, 0b1'0000         // the second CHR register does nothing with banks of 8K
+  beqz t1, ram_switched
++
+  srl t1, t3, 1             // half after the jump
+  xori t1, 0b11             // bit 3 with two banks, bits 2 and 3 with four
+  srlv t0, t1
+  and t0, t3
+  sll t0, 13
+  la a1, large_ram & 0x1fff'ffff
+  addu a1, t0
+  ls_gp(lbu t0, {MMC1_VARIANT}_ram_tlb_index)
+  ls_gp(lw a0, {MMC1_VARIANT}_ram_vaddr)
+  jal TLB.Map8K
+  mtc0 t0, Index
+  srl t2, cpu_t1, 13
+  andi t2, 0b11
+  add t3, t2, gp
+  j ram_switched
+  lbu t0, {MMC1_VARIANT}_regs - gp_base (t3)
 
 // This gets called from Init as well
 // t0 = new ctrl
@@ -391,6 +450,7 @@ align(8)
 {MMC1_VARIANT}_last_write_cycle:; dd 0
 
 {MMC1_VARIANT}_prgrom_vaddr:;     dw 0
+{MMC1_VARIANT}_ram_vaddr:;        dw 0
 {MMC1_VARIANT}_prg_mode_vector:;  dw 0
 {MMC1_VARIANT}_regs:;             dw 0
 
@@ -401,6 +461,8 @@ align(8)
 
 {MMC1_VARIANT}_prgrom_tlb_index:; db 0
 {MMC1_VARIANT}_shift:;            db 0
+{MMC1_VARIANT}_ram_mask:;         db 0  // 0: one bank, which nothing switches
+{MMC1_VARIANT}_ram_tlb_index:;    db 0
 if {MMC1_VARIANT} == MMC1_SUROM {
 {MMC1_VARIANT}_prg_hi:;           db 0
 }

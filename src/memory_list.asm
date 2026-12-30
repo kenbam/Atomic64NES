@@ -15,8 +15,14 @@ memory(flash_verify, mmc5_ram/flash, flash_verify, nes_extra_ram_save_verify - f
 // save_busy keeps the two kinds of saves apart
 memory(flash_verify_end, save_busy/flash, nes_extra_ram_save_verify, flash_verify + flash_image_max - nes_extra_ram_save_verify)
 memory(nes_extra_ram_save_verify, save_busy/small, nes_extra_ram_save_verify, nes_extra_ram_size)
-memory(nes_extra_ram_save_copy, alone, nes_extra_ram_save_copy, nes_extra_ram_size)
-memory(nes_extra_ram, alone, nes_extra_ram, nes_extra_ram_size)
+memory(nes_extra_ram_save_copy, save_copy/small, nes_extra_ram_save_copy, nes_extra_ram_size)
+memory(nes_extra_ram, extra_ram/small, nes_extra_ram, nes_extra_ram_size)
+// Games with 16K or 32K have it at large_ram
+memory(large_ram, mmc5_ram/large, large_ram, large_ram_size)
+memory(large_copy, mmc5_ram/large, large_copy, nes_extra_ram_save_verify - large_copy)
+memory(large_copy_end, save_busy/large, nes_extra_ram_save_verify, nes_extra_ram_size)
+memory(large_verify, save_copy/large, large_verify, large_verify_size)
+memory(large_table, extra_ram/large, nes_extra_ram, large_end - nes_extra_ram)
 memory(low_page, alone, 0x8000'0000 + low_page_ram_base, low_page_pc - low_page_base)
 
 // Between the overlays
@@ -25,9 +31,7 @@ memory(sound_mix, alone, sound_mix, 0x400)
 memory(sound_saved_regs, alone, sound_saved_regs, 14 * 8)
 memory(noise_cells, alone, Sound5B.noise_cells, 0x400)
 memory(envelope_cells, alone, Sound5B.envelope_cells, 0x400)
-memory(autosave_seen, alone, autosave_seen, autosave_blocks * 8)
-memory(autosave_saved, alone, autosave_saved, autosave_blocks * 8)
-memory(autosave_changes, alone, autosave_changes, autosave_blocks)
+memory(autosave_table, alone, autosave_table - autosave_blocks, autosave_blocks * 17)
 memory(tiles, alone, FineScroll.tiles, 33 * 2)
 memory(moved, alone, FineScroll.moved, 33 * 2)
 memory(starts, alone, FineScroll.starts, (FineScroll.max_changes + 2) * 2)

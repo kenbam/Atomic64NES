@@ -81,7 +81,7 @@ sram_save_footer:
 align_dcache()
 
 constant autosave_block(256)
-constant autosave_blocks(nes_extra_ram_size / autosave_block)
+constant autosave_blocks(nes_extra_ram_size / autosave_block)  // more in LargeSave
 constant autosave_restless(60)  // passes, 32 seconds
 constant autosave_pause(300)    // frames between two saves
 
@@ -93,7 +93,7 @@ autosave_want:;  db 0
 align(4)
 end_bss()
 
-// Out of reach of gp, because the room there is short
-constant autosave_seen(0x8007'f000)                                // hash of each block in the last pass
-constant autosave_saved(autosave_seen + autosave_blocks * 8)       // and in the save
-constant autosave_changes(autosave_saved + autosave_blocks * 8)    // passes in which it changed without a rest
+// Two hashes for each block, the one of the last pass and the one of the save. Backwards from there is
+// a byte for each block, the passes in which it changed without a rest. Out of reach of gp, because the
+// room there is short.
+constant autosave_table(0x8007'f000 + autosave_blocks)

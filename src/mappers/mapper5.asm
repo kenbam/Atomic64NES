@@ -4,7 +4,7 @@
 
 // A basic implementation:
 // - all PRG and CHR modes, up to 64K PRG RAM
-//   - save with 8K (1x8K or first of 2x8K)
+//   - save with 8K (1x8K or first of 2x8K) or 32K
 // - extended attributes, fill mode
 // - multiplier
 // - split screen
@@ -105,7 +105,22 @@ save_8k:
   j finish_save_ram
   lli a1, 0b100 // only chip select (1 should be open bus for 1x8K)
 +
-  // TODO 32k save?
+  lli t1, 0b1001'0000 // 32K NV
+  bne t0, t1, finish_save_ram
+  nop
+  jal LargeSave.Setup
+  nop
+  la t0, large_ram & 0x1fff'ffff
+  la_gp(t1, extra_ram_pages)
+  lli t2, 4
+-
+  sw t0, 0 (t1)
+  addi t0, nes_extra_ram_size
+  addi t2, -1
+  bnez t2,-
+  addi t1, 4
+  la a0, large_ram
+  lli a1, 0b011
 
 finish_save_ram:
   ls_gp(sw a0, save_ram_8k_addr)
